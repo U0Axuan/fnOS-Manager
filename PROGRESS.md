@@ -14,3 +14,5 @@ Dev.4 (4c1c1b2) published in run 50963006767. Client build 50963006149 passed on
 0.3.0 beta candidate. Synthetic offline preview and fake NAS tests cover three viewport sizes, login, partial response, disconnect and clearing. Await CI and real handheld validation.
 Audited 13 remote main commits for known credentials and user endpoint strings. Added version-tagged Stable workflow and verified-commit Windows ZIP upload with SHA256. Dev remains prerelease.
 Public repository confirmed after Dev.6. Add Windows Stable default and explicit Dev opt-in with on-demand checks for complete release pairs.
+v0.3.0-dev.8 public beta commit 9a7bef5. CI 50968927195 passed Windows and ARM64 packaging, Release ZIP plus SHA256SUMS, Store published and Dev install verified. Hardware and live NAS retest pending. No stable tag issued.
+0.4 Dev. Added read-only file.ls and file.download, same-origin streaming to local disk, duplicate naming, preview and cancellation. No personal NAS credentials used. Live interoperability pending.

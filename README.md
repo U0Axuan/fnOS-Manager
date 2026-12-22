@@ -22,3 +22,9 @@ Windows can remember a password after successful login using current-user DPAPI.
 
 Gizlet 通过启动器选择更新频道。Windows 便携版需自行下载目标版本。没有内置静默更新。
 在 Windows 顶栏选择「更新频道」，默认为 Stable，切换 Dev 后点击「检查更新」。仅查询公开 GitHub 版本，不传输 NAS 信息。复制下载页链接后在浏览器下载并核对校验值。
+
+## 0.4 文件下载
+
+登录后点顶栏「文件」，进入个人目录，点击文件，确认本机保存目录。默认使用用户目录下的 Downloads/fnOS，可编辑为其他本地绝对路径。重复名称自动编号，关闭文件页会取消未完成的传输。下载链接仅在内存中使用，限制为同源 HTTPS，不跟随跳转。暂不支持文件夹打包或断点续传。可在离线体验中保存示例文本。
+
+协议互操作参考 Timandes/pyfnos 的 file.ls 和 XDORG-N1/fnOSTV 的 file.download。目标系统 1.2.1202 尚需实际账号验证目录、下载和掌机保存路径。

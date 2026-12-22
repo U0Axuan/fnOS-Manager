@@ -9,3 +9,5 @@
 - [x] 0.2.0 profile, short links and resource summaries. Verify Windows unlock, disconnect, restart and forget on device.
 - [x] Beta preview, category navigation, input pad, partial results and refresh controls implemented.
 - [x] Windows Stable and Dev selection, local preference, release filtering.
+- [x] Personal file browser and cancellable local single-file transfer.
+- [ ] Validate live file.ls paths, download links and file hashes on fnOS 1.2.1202.

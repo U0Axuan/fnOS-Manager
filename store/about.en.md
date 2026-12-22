@@ -1,1 +1,2 @@
 Unofficial read-only beta for fnOS 1.2.1202 with Chinese UI. Try offline preview without credentials. Use a trusted HTTPS origin and a low-privilege account. D-pad moves focus, A selects, X erases on the on-screen keyboard and B cancels. Handheld input remains experimental. Disconnect closes the local socket only. Clear the saved profile on shared devices. No passwords or OTPs saved on handheld.
+The Files view supports personal directory browsing and single-file downloads to local storage. The preview includes an offline text sample.

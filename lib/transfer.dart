@@ -1,0 +1,150 @@
+import 'dart:async';
+import 'dart:io';
+
+class FileProblem implements Exception {
+  const FileProblem(this.message);
+  final String message;
+}
+
+bool rejected(Map r)=> (r['errno']!=null && r['errno'].toString()!='0') ||
+    (r['result']!=null && r['result']!='succ');
+
+class FolderReply {
+  final files=<dynamic>[];
+  Map<String,dynamic>? add(Map<String,dynamic> r){
+    final data=r['data'];
+    final rows=r['files']??(data is Map?data['files']:null);
+    if(rejected(r))return r;
+    if(rows is List)files.addAll(rows);
+    if(files.length>100000)throw const FileProblem('目录过大，请在飞牛端分组后重试');
+    if(!r.containsKey('result')&&!r.containsKey('errno')&&!r.containsKey('errmsg')&&!r.containsKey('uver'))return null;
+    return {...r,'files':files};
+  }
+}
+
+class NasItem {
+  const NasItem(this.name,this.path,this.folder,this.size);
+  final String name,path;
+  final bool folder;
+  final int? size;
+}
+
+bool segment(String name)=>name.isNotEmpty && name!='.' && name!='..' &&
+ !RegExp(r'[/\\\x00-\x1f\x7f]').hasMatch(name);
+
+List<NasItem> entries(Map reply,String? parent,String? uid){
+  final rows=reply['files'];
+  if(rejected(reply)||rows is! List||reply['errmsg']?.toString().isNotEmpty==true){
+    throw const FileProblem('无法列出目录，请检查文件访问权限');
+  }
+  final result=<NasItem>[];
+  for(final row in rows.whereType<Map>()){
+    final name=row['name'];
+    if(name is! String||!segment(name))continue;
+    final explicit=row['path']?.toString().replaceFirst(RegExp('^/'),'')??'';
+    final v=row['v'],user=row['uid']??uid;
+    String path='';
+    if(parent!=null){
+      path='$parent/$name';
+    }else if(RegExp(r'^vol\d+/').hasMatch(explicit)&&explicit.split('/').every(segment)){
+      path=explicit.endsWith('/$name')?explicit:'$explicit/$name';
+    }else if(RegExp(r'^\d+$').hasMatch('$v')&&RegExp(r'^\d+$').hasMatch('$user')){
+      path='vol$v/$user/$name';
+    }
+    final size=int.tryParse('${row['size']}');
+    result.add(NasItem(name,path,row['dir']==true||row['dir'].toString()=='1',size!=null&&size>=0?size:null));
+  }
+  result.sort((a,b)=>a.folder==b.folder?a.name.compareTo(b.name):a.folder?-1:1);
+  return result;
+}
+
+Uri fileLink(Uri base,Map reply){
+  if(rejected(reply))throw const FileProblem('服务器拒绝下载，请检查权限');
+  final data=reply['data'] is Map?reply['data'] as Map:reply;
+  final list=data['download'];
+  final item=list is List&&list.isNotEmpty?list.first:list??data;
+  if(item is Map && rejected(item))throw const FileProblem('文件不可下载，请刷新目录');
+  final value=item is String?item:item is Map?
+    (item['url']??item['uri']??item['downloadUrl']??item['href']??item['link']??item['src']??item['location']):null;
+  if(value is! String||value.trim().isEmpty)throw const FileProblem('未取得文件下载链接');
+  final uri=base.resolve(value);
+  if(uri.scheme!='https'||uri.userInfo.isNotEmpty||uri.origin!=base.origin||uri.hasFragment){
+    throw const FileProblem('已拒绝非同源或不安全的下载地址');
+  }
+  return uri;
+}
+
+String localName(String name){
+  if(!segment(name))throw const FileProblem('文件名无效');
+  var safe=name.replaceAll(RegExp(r'[<>:"|?*\u202a-\u202e\u2066-\u2069]'),'_').replaceAll(RegExp(r'[ .]+$'),'');
+  if(safe.isEmpty)throw const FileProblem('文件名无效');
+  if(RegExp(r'^(con|prn|aux|nul|com[1-9]|lpt[1-9]) *(\.|$)',caseSensitive:false).hasMatch(safe))safe='_$safe';
+  return safe;
+}
+
+class Transfer {
+  HttpClient? _http;
+  bool cancelled=false;
+  void cancel(){cancelled=true;_http?.close(force:true);}
+  void check(){if(cancelled)throw const FileProblem('已取消下载');}
+
+  Future<File> fetch(Uri uri,NasItem item,Directory dir,void Function(int,int?) progress)async{
+    check();
+    final http=_http=HttpClient()..autoUncompress=false..connectionTimeout=const Duration(seconds:15);
+    try{
+      final req=await http.getUrl(uri);
+      req.followRedirects=false;
+      req.headers.set('Accept-Encoding','identity');
+      final res=await req.close().timeout(const Duration(seconds:25));
+      if(res.statusCode!=200)throw FileProblem('下载失败（HTTP ${res.statusCode}），请刷新后重试');
+      final type=res.headers.contentType?.mimeType;
+      if(res.headers.value('content-disposition')==null&&
+         ((type=='text/html'&&!RegExp(r'\.html?$',caseSensitive:false).hasMatch(item.name))||
+          (type=='application/json'&&!item.name.toLowerCase().endsWith('.json')))){
+        throw const FileProblem('服务器返回了提示页面，请重新登录');
+      }
+      final length=res.contentLength;
+      if(length>=0&&item.size!=null&&length!=item.size)throw const FileProblem('文件大小已改变，请刷新目录');
+      return await save(res.timeout(const Duration(seconds:30)),dir,item.name,
+          item.size??(length>=0?length:null),progress);
+    }finally{http.close(force:true);}
+  }
+
+  Future<File> save(Stream<List<int>> stream,Directory dir,String name,int? size,void Function(int,int?) progress)async{
+    check();
+    final safe=localName(name);
+    await dir.create(recursive:true);
+    final temp=await dir.createTemp('.fnos-');
+    final partial=File('${temp.path}/data.part');
+    try{
+      final handle=await partial.open(mode:FileMode.write);
+      int count=0;
+      final clock=Stopwatch()..start();
+      try{
+        await for(final chunk in stream){
+          check();
+          count+=chunk.length;
+          if(size!=null&&count>size)throw const FileProblem('下载内容超过预期大小');
+          await handle.writeFrom(chunk);
+          if(clock.elapsedMilliseconds>=150){progress(count,size);clock.reset();}
+        }
+        await handle.flush();
+      }finally{await handle.close();}
+      check();
+      if(size!=null&&count!=size)throw const FileProblem('文件未下载完整，请重试');
+      final dot=safe.lastIndexOf('.');
+      for(var i=0;i<1000;i++){
+        check();
+        final dest=File('${dir.path}/${i==0?safe:safe.replaceRange(dot>0?dot:safe.length,dot>0?dot:safe.length,' ($i)')}');
+        try{await dest.create(exclusive:true);}on PathExistsException{continue;}
+        try{
+          check();
+          final result=await partial.rename(dest.path);
+          progress(count,size);
+          return result;
+        }catch(_){if(await partial.exists())await dest.delete();rethrow;}
+      }
+      throw const FileProblem('同名文件过多，请更换目录');
+    }finally{if(await temp.exists())await temp.delete(recursive:true);}
+  }
+}

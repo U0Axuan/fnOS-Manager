@@ -1,3 +1,4 @@
+import 'files.dart';
 import 'dart:async';
 import 'package:flutter/services.dart';
 import 'dart:io';
@@ -207,6 +208,12 @@ class _HomeState extends State<Home>{
  appBar:AppBar(title:Text(demo?'离线预览':'fnOS Manager'),actions:[
  if(Platform.isWindows && !second && !busy)IconButton(tooltip:'更新频道',icon:const Icon(Icons.system_update_alt),
    onPressed:()=>showDialog<void>(context:context,builder:(_)=>Updates(profiles))),
+ if(online)TextButton.icon(icon:const Icon(Icons.folder_outlined),label:const Text('文件'),
+   onPressed:busy?null:()async{
+     timer?.cancel();
+     await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>FilesPage(client:client,preview:demo)));
+     if(mounted&&online)schedule();
+   }),
  if(online&&!demo)PopupMenuButton<int>(
  tooltip:'刷新间隔',initialValue:interval,onSelected:(i){setState(()=>interval=i);schedule();},
  itemBuilder:(_)=>[for(final i in [0,15,30,60])PopupMenuItem(value:i,child:Text(i==0?'仅手动':'每 $i 秒'))]),
@@ -218,7 +225,7 @@ class _HomeState extends State<Home>{
  if(!online)Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  Text(second?'两步验证':'连接飞牛 NAS',style:Theme.of(context).textTheme.headlineSmall),
  const SizedBox(height:8),
- Text(second?'正在登录 ${address.text}':'0.3.0 · 非官方只读客户端',style:Theme.of(context).textTheme.bodySmall),
+ Text(second?'正在登录 ${address.text}':'0.4.0 · 非官方只读客户端',style:Theme.of(context).textTheme.bodySmall),
  const SizedBox(height:18),
  if(!second)...[field(address,'HTTPS 地址、FN Connect 链接或设备 ID'),destination(),field(user,'用户名'),field(password,'密码',hidden:true),
  CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('记住设备和用户名'),value:remember,onChanged:busy?null:(v)=>setState((){remember=v==true;if(!remember)savePassword=false;})),

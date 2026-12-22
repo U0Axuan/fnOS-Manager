@@ -1,3 +1,4 @@
+import 'transfer.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -52,6 +53,9 @@ class Client {
  final _http=HttpClient()..connectionTimeout=const Duration(seconds:12);
  WebSocket? _ws;
  final _pending=<String,Completer<Json>>{};
+ final _folders=<String,FolderReply>{};
+ late Uri _base;
+ String? _uid;
  Uint8List? _key;
  String? _challenge;
  late final RSAPublicKey _rsa;
@@ -60,6 +64,7 @@ class Client {
  bool closed=false;
  Future<void> open(String address) async {
    final uri=endpoint(address);
+   _base=Uri.parse(origin(address));
    final req=await _http.getUrl(uri.replace(scheme:'https'));
    req.followRedirects=false;
    final nonce=base64Encode(randomBytes(16));
@@ -76,7 +81,14 @@ class Client {
    _ws=ws;
    ws.listen((frame){
      if(frame is! String || frame.length>2097152)return;
-     try{final r=jsonDecode(frame);if(r is Json)_pending.remove(r['reqid'])?.complete(r);}
+     try{final r=jsonDecode(frame);if(r is Json){
+       final id=r['reqid'];
+       final folder=_folders[id];
+       try{
+         final done=folder==null?r:folder.add(r);
+         if(done!=null)_pending.remove(id)?.complete(done);
+       }on FileProblem catch(e){_pending.remove(id)?.completeError(e);}
+     }}
      on FormatException {return;}
    },onDone:close,onError:(Object e)=>close());
    final pub=await _call({'req':'util.crypto.getRSAPub'});
@@ -97,8 +109,9 @@ class Client {
        'iv':base64Encode(iv!),'aes':base64Encode(crypt(true,aes,iv,bytes(raw)))});
    }else if(_key!=null){wire=sign(_key!,raw);}
    final reply=Completer<Json>();_pending[id]=reply;
+   if(body['req']=='file.ls')_folders[id]=FolderReply();
    try{_ws!.add(wire);return await reply.future.timeout(const Duration(seconds:15));}
-   finally{_pending.remove(id);}
+   finally{_folders.remove(id);_pending.remove(id);}
  }
  Future<bool> login(String username,String password,{String? otp}) async{
    final k=randomBytes(32),iv=randomBytes(16);
@@ -112,6 +125,7 @@ class Client {
        _challenge=r['accessToken'];return false;
      }
      if(r['token']==null||r['secret']==null)throw StateError('Incomplete');
+     _uid=r['uid']?.toString();
      _key=crypt(false,k,iv,base64Decode(r['secret']));_challenge=null;return true;
    }finally{k.fillRange(0,k.length,0);}
  }
@@ -120,6 +134,16 @@ class Client {
    final r=await _call({'req':method,if(method=='stor.listDisk')'noHotSpare':false});
    if(!accepted(method,r))return null;
    return r['data'] is Json?r['data'] as Json:r;
+ }
+ Future<List<NasItem>> folder(String? path)async{
+   if(_key==null||closed)throw const FileProblem('请重新登录');
+   final r=await _call({'req':'file.ls',if(path!=null)'path':path});
+   return entries(r,path,_uid);
+ }
+ Future<Uri> downloadLink(NasItem item)async{
+   if(_key==null||closed||item.folder||item.path.isEmpty)throw const FileProblem('文件不可用');
+   final r=await _call({'req':'file.download','files':[item.path]});
+   return fileLink(_base,r);
  }
  void close(){
    if(closed)return;
