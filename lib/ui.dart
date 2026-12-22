@@ -123,5 +123,4 @@ class _FilterBoxState extends State<FilterBox>{
           input.text=value;update(value);
         })
       ])));
-  }
 }

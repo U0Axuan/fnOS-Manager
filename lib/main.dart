@@ -234,7 +234,6 @@ class _HomeState extends State<Home>{
  if(online||second||busy)TextButton(onPressed:leave,child:Text(demo?'退出预览':online?'断开连接':'取消'))]),
  body:Frame(online?dashboard():loginPanel()),
  ));
- }
 
  Widget loginPanel()=>LayoutBuilder(builder:(context,box){
    final theme=Theme.of(context);
