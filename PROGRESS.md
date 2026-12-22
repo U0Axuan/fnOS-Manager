@@ -31,3 +31,4 @@ Dev 51011032360 passed both targets and store. Added dark first-open preview art
 Stable 0.7.0 ff7c872 run 51012430124 published. Windows 45 passed, Linux 44 + one skip. Dark detail preview reviewed in 51011795864. Native firmware submission pending verified API.
 0.8.0 file commands isolated in file_ops.dart. No delete request. NAS writes require individual confirmation. Direct upload compatibility pending.
 CI found mutation refresh blocked by write guard. Release guard before listing. Added local picker, loopback multipart and ETag tests.
+Fixed typed byte stream conversion in multipart fixture. Expanded preview QA to 3 sizes and both themes.

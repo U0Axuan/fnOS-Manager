@@ -66,8 +66,8 @@ Future<void> sendLocal(HttpClient http,Uri base,FilePlan plan,Map check,String t
   req.contentLength=prefix.length+stat.size+end.length;
   try{
     req.add(prefix);
-    int n=0;
-    await req.addStream(file.openRead().map((chunk){n+=chunk.length;report(n);return chunk;})).timeout(const Duration(minutes:30));
+    int n=0;final timer=Stopwatch()..start();
+    await req.addStream(file.openRead().map((chunk){n+=chunk.length;if(n==stat.size||timer.elapsedMilliseconds>150){report(n);timer.reset();}return chunk;})).timeout(const Duration(minutes:30));
     req.add(end);
     final res=await req.close().timeout(const Duration(seconds:45));
     if(res.statusCode!=200||res.headers.contentType?.mimeType=='text/html')throw const FileProblem('上传未确认，请刷新目录核对');

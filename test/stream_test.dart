@@ -41,7 +41,7 @@ void main(){
       expect(req.uri.path,'/upload');
       expect(req.headers.value('trim-overwrite'),'0');
       expect(req.headers.value('trim-path'),'/vol1/2/docs/a.txt.~%232');
-      expect(await req.transform(utf8.decoder).join(),contains('test-content'));
+      expect(await req.cast<List<int>>().transform(utf8.decoder).join(),contains('test-content'));
       req.response.write('{"result":"succ"}');
       await req.response.close();
     });

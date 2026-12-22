@@ -65,6 +65,12 @@ void main(){
         await tap('关闭');
         await tap('文件');
         await snapshot('files');
+        await tap('示例目录');
+        await snapshot('folder');
+        await t.tap(find.byTooltip('预览'));await t.pumpAndSettle();
+        expect(find.textContaining('offline example'),findsOneWidget);
+        await t.pageBack();await t.pumpAndSettle();
+        await t.tap(find.byTooltip('上一级'));await t.pumpAndSettle();
         await t.enterText(find.byType(TextField),'zzzz');
         await t.pumpAndSettle();
         expect(find.text('没有匹配的文件，请更换关键词'),findsOneWidget);
