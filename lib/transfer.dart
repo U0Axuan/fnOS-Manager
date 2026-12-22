@@ -7,17 +7,22 @@ class FileProblem implements Exception {
 }
 
 bool rejected(Map r)=> (r['errno']!=null && r['errno'].toString()!='0') ||
-    (r['result']!=null && r['result']!='succ');
+    (r['result']!=null && !const ['succ','success','doing',''].contains(r['result']));
 
 class FolderReply {
   final files=<dynamic>[];
+  final links=<dynamic>[];
   Map<String,dynamic>? add(Map<String,dynamic> r){
     final data=r['data'];
     final rows=r['files']??(data is Map?data['files']:null);
     if(rejected(r))return r;
     if(rows is List)files.addAll(rows);
+    final download=r['download']??(data is Map?data['download']:null);
+    if(download is List)links.addAll(download);
+    if(r['result']=='doing')return null;
     if(files.length>100000)throw const FileProblem('目录过大，请在飞牛端分组后重试');
-    if(!r.containsKey('result')&&!r.containsKey('errno')&&!r.containsKey('errmsg')&&!r.containsKey('uver'))return null;
+    if((r['result']??'')==''&&!r.containsKey('errno')&&!r.containsKey('errmsg')&&!r.containsKey('uver')&&download==null&&!r.containsKey('url'))return null;
+    if(links.isNotEmpty)return {...r,'download':links};
     return {...r,'files':files};
   }
 }
@@ -34,7 +39,7 @@ bool segment(String name)=>name.isNotEmpty && name!='.' && name!='..' &&
 
 List<NasItem> entries(Map reply,String? parent,String? uid){
   final rows=reply['files'];
-  if(rejected(reply)||rows is! List||reply['errmsg']?.toString().isNotEmpty==true){
+  if(rejected(reply)||rows is! List||(reply['result']==null&&reply['errno']==null&&reply['errmsg']?.toString().isNotEmpty==true)){
     throw const FileProblem('无法列出目录，请检查文件访问权限');
   }
   final result=<NasItem>[];
@@ -42,7 +47,7 @@ List<NasItem> entries(Map reply,String? parent,String? uid){
     final name=row['name'];
     if(name is! String||!segment(name))continue;
     final explicit=row['path']?.toString().replaceFirst(RegExp('^/'),'')??'';
-    final v=row['v'],user=row['uid']??uid;
+    final v=row['v']??row['vid'],user=row['uid']??uid;
     String path='';
     if(parent!=null){
       path='$parent/$name';
@@ -61,7 +66,7 @@ List<NasItem> entries(Map reply,String? parent,String? uid){
 Uri fileLink(Uri base,Map reply){
   if(rejected(reply))throw const FileProblem('服务器拒绝下载，请检查权限');
   final data=reply['data'] is Map?reply['data'] as Map:reply;
-  final list=data['download'];
+  final list=reply['download']??data['download'];
   final item=list is List&&list.isNotEmpty?list.first:list??data;
   if(item is Map && rejected(item))throw const FileProblem('文件不可下载，请刷新目录');
   final value=item is String?item:item is Map?

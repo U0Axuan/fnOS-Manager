@@ -16,3 +16,4 @@ Audited 13 remote main commits for known credentials and user endpoint strings. 
 Public repository confirmed after Dev.6. Add Windows Stable default and explicit Dev opt-in with on-demand checks for complete release pairs.
 v0.3.0-dev.8 public beta commit 9a7bef5. CI 50968927195 passed Windows and ARM64 packaging, Release ZIP plus SHA256SUMS, Store published and Dev install verified. Hardware and live NAS retest pending. No stable tag issued.
 0.4 Dev. Added read-only file.ls and file.download, same-origin streaming to local disk, duplicate naming, preview and cancellation. No personal NAS credentials used. Live interoperability pending.
+Added support for intermediary doing frames, alternate vid and an isolated loopback binary transport test with redirect and error-page rejection.

@@ -109,7 +109,7 @@ class Client {
        'iv':base64Encode(iv!),'aes':base64Encode(crypt(true,aes,iv,bytes(raw)))});
    }else if(_key!=null){wire=sign(_key!,raw);}
    final reply=Completer<Json>();_pending[id]=reply;
-   if(body['req']=='file.ls')_folders[id]=FolderReply();
+   if(body['req']=='file.ls'||body['req']=='file.download')_folders[id]=FolderReply();
    try{_ws!.add(wire);return await reply.future.timeout(const Duration(seconds:15));}
    finally{_folders.remove(id);_pending.remove(id);}
  }

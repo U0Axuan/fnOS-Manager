@@ -8,7 +8,7 @@ void main(){
  test('combine list frames, folder order and nested paths',(){
    final r=FolderReply();
    expect(r.add({'files':[{'name':'中文 1.txt','size':3,'uid':1,'v':2}]}),isNull);
-   expect(r.add({'files':[{'name':'目录','dir':1,'v':1}]}),isNull);
+   expect(r.add({'result':'doing','files':[{'name':'目录','dir':1,'v':1}]}),isNull);
    final list=entries(r.add({'result':'succ'})!,null,'4');
    expect(list.first.path,'vol1/4/目录');
    expect(list.last.path,'vol2/1/中文 1.txt');
@@ -22,6 +22,11 @@ void main(){
      expect(()=>fileLink(base,{'url':link}),throwsA(isA<FileProblem>()));
    }
    expect(()=>fileLink(base,{'download':[{'errno':5,'url':'/data'}]}),throwsA(isA<FileProblem>()));
+ });
+ test('keep link across doing and success frames',(){
+   final r=FolderReply();
+   expect(r.add({'result':'doing','download':[{'url':'/ticket'}]}),isNull);
+   expect(fileLink(Uri.parse('https://nas.example'),r.add({'result':'succ'})!).path,'/ticket');
  });
  test('reject path traversal and escape reserved names',(){
    for(final n in ['..','../a',r'..\a','a/b','']){
