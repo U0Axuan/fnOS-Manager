@@ -191,6 +191,7 @@ class _AppsPageState extends State<AppsPage>{
             }
           },child:const Text('停止等待')),
         ],
+        if(!busy&&tab=='已安装')Text('已安装 ${local.length} · 运行中 ${local.values.where((a)=>a["status"]=="running").length} · 已停止 ${local.values.where((a)=>["nostart","stopped"].contains(a["status"])).length} · 发现更新 ${local.entries.where((e)=>store.containsKey(e.key)&&newer("${store[e.key]!['version']}",version(e.value))).length}',style:Theme.of(context).textTheme.bodySmall),
         Notice(status,error:!busy&&!demo&&!status.contains('完成')&&!status.startsWith('已')),
         if(!busy&&apps.isEmpty)Notice(query.isNotEmpty?'暂无匹配应用，请更换关键词':tab=='可升级'?'当前列表没有可升级的数字版本':'列表为空，请刷新或检查账号权限'),
         Expanded(child:ListView.builder(key:ValueKey('$tab/$query'),itemCount:apps.length,itemBuilder:(context,i){

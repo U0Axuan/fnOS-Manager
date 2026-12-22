@@ -145,6 +145,10 @@ class Client {
      return true;
    }finally{k.fillRange(0,k.length,0);}
  }
+ Future<Json> diskRead(String disk,bool smart){
+   if(_key==null||closed)throw StateError('Disconnected');
+   return _call(diskQuery(disk,smart));
+ }
  Future<Json?> read(String method) async{
    if(_key==null||!methods.containsValue(method))throw StateError('Unavailable');
    final r=await _call({'req':method,if(method=='stor.listDisk')'noHotSpare':false});
@@ -181,4 +185,11 @@ class Client {
    for(final p in _pending.values){p.completeError(StateError('Disconnected'));}
    _pending.clear();_ws?.close();_http.close(force:true);
  }
+}
+
+bool validDisk(String disk)=>RegExp(r'^(sd[a-z]+|hd[a-z]+|vd[a-z]+|nvme[0-9]+n[0-9]+|mmcblk[0-9]+)$').hasMatch(disk);
+Json diskQuery(String disk,bool smart){
+  if(!validDisk(disk))throw const FormatException('Unsupported device');
+  return {'req':smart?'stor.diskSmart':'stor.diskHealth','wakeup':false,
+    if(smart)'disk':disk else 'disks':[disk]};
 }

@@ -10,7 +10,7 @@ const demoData = <String,Map<String,dynamic>>{
   '磁盘读写':{'disk':[{'name':'sda','temp':36,'read':4096,'write':0}]},
   '物理磁盘':{'disk':[{'name':'sda','type':'SSD','size':549755813888}]},
   '存储信息':{'array':[{'mountpoint':'/vol1','frsize':201863462912}]},
-  '空间容量':{'fssizeStor':536870912000,'frsizeStor':201863462912},
+  '空间容量':{'frsizeSys':42749672960,'fssizeStor':536870912000,'frsizeStor':201863462912},
 };
 
 const groups=<String,List<String>>{

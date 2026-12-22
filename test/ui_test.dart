@@ -54,6 +54,15 @@ void main(){
         await snapshot('login');
         await tap('离线体验 · 无需账号');
         await snapshot('dashboard');
+        await tap('趋势');
+        expect(find.text('接收'),findsOneWidget);
+        await snapshot('trends');
+        await tap('诊断');
+        await snapshot('diagnostics');
+        await tap('查看健康');
+        expect(find.textContaining('模拟正常'),findsOneWidget);
+        await tap('关闭');
+        await tap('概览');
         await tap('CPU');
         expect(find.text('复制全部'),findsOneWidget);
         await snapshot('detail');

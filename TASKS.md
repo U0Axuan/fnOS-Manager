@@ -20,3 +20,4 @@
 - [x] Test card first open, consent and missing browser, QR and native app information on synthetic data.
 - [x] v0.8.0 confirmed file management, local preview and transfer queue. Validate with fixtures and CI.
 - [ ] Validate uploads, directory refresh, reversible moves, range support and handheld controls on authorized test hardware. PDF rendering pending.
+- [ ] 0.9 read-only trends, disk diagnostics and application status. No additional write permissions.

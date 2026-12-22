@@ -33,3 +33,5 @@ Stable 0.7.0 ff7c872 run 51012430124 published. Windows 45 passed, Linux 44 + on
 CI found mutation refresh blocked by write guard. Release guard before listing. Added local picker, loopback multipart and ETag tests.
 Fixed typed byte stream conversion in multipart fixture. Expanded preview QA to 3 sizes and both themes.
 Dev 51015435409 passed Windows (51 tests), Linux, ARM64 package and Store. Reviewed 640x480 dark folder interface. No live device actions. See README for limitations.
+Stable v0.8.0 02329c1 run 51016989369 confirmed Store published, GitHub Windows zip + checksums. Windows 51 passed, Linux 50 passed one skipped. Hardware still pending.
+0.9.0 monitoring uses in-memory samples only. User chose read-only additions. No power or stop endpoints.

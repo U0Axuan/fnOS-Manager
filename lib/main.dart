@@ -1,3 +1,4 @@
+import 'monitor.dart';
 import 'maintenance.dart';
 import 'ui.dart';
 import 'apps.dart';
@@ -61,8 +62,10 @@ class _HomeState extends State<Home>{
  String group='概览';
  bool demo=false;
  int interval=30;
+ final monitor=Monitor();
  final failures=<String>{};
  void preview(){
+   monitor.demo(demoData);
    password.clear();
    for(final e in demoData.entries){
      data[e.key]=summary(e.value);
@@ -125,7 +128,7 @@ class _HomeState extends State<Home>{
  }
  Timer? timer;
  void reset([String message='']){
-   demo=false;group='概览';failures.clear();timer?.cancel();client?.close();client=null;password.clear();otp.clear();data.clear();readings.clear();
+   monitor.clear();demo=false;group='概览';failures.clear();timer?.cancel();client?.close();client=null;password.clear();otp.clear();data.clear();readings.clear();
    if(mounted)setState((){online=false;second=false;busy=false;status=message;});
  }
  Future<void> submit()async{
@@ -160,6 +163,7 @@ class _HomeState extends State<Home>{
    final c=client;
    if(!online||busy||c==null)return;
    setState((){busy=true;status='正在读取设备状态…';});
+   final frame=<String,Json>{};
    for(final e in methods.entries){
      bool failed=false;
      String value;
@@ -169,6 +173,7 @@ class _HomeState extends State<Home>{
        if(r!=null){current=reading(e.key,r);}else{failed=true;}
        value=r==null?'请求失败或权限不足':summary(r);
        if(value.isEmpty){failed=true;value='未识别到可显示的字段';}
+       if(!failed&&r!=null)frame[e.key]=r;
      }on TimeoutException{
        if(mounted&&client==c)reset('设备响应超时，请重新连接');
        return;
@@ -177,6 +182,7 @@ class _HomeState extends State<Home>{
      if(c.closed){reset('连接已断开，请重新登录');return;}
      setState((){if(failed){failures.add(e.key);}else{failures.remove(e.key);}data[e.key]=value;readings[e.key]=current;});
    }
+   monitor.add(frame,interval);
    setState((){busy=false;status='上次查询 ${TimeOfDay.now().format(context)}';});
  }
  @override
@@ -279,14 +285,14 @@ class _HomeState extends State<Home>{
            if(split)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
              Expanded(flex:6,child:inputs),const SizedBox(width:20),Expanded(flex:5,child:actions)])
            else ...[inputs,actions],
-           Text('0.8.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
+           Text('0.9.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
          ]))))));
  });
 
  Widget dashboard()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
    const SizedBox(height:8),
    Wrap(spacing:8,crossAxisAlignment:WrapCrossAlignment.center,children:[
-     for(final g in groups.keys)ChoiceChip(
+     for(final g in [...groups.keys,"趋势","诊断"])ChoiceChip(
        autofocus:g=='概览',label:Text(g),selected:group==g,onSelected:(_)=>setState(()=>group=g)),
      Text(!demo?'$status · ${interval==0?'仅手动':'每 $interval 秒'}':status,style:Theme.of(context).textTheme.bodySmall),
    ]),
@@ -295,14 +301,17 @@ class _HomeState extends State<Home>{
      child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
        Notice(warning,error:true),
        if(failures.isNotEmpty)Notice('暂时不可用 · ${failures.join('、')}',error:true),
-       LayoutBuilder(builder:(context,bounds){
+       for(final alert in monitor.alerts())Notice(alert,error:true),
+       if(group=='趋势')Trends(monitor)
+       else if(group=='诊断')Diagnostics(monitor,client,failures)
+       else LayoutBuilder(builder:(context,bounds){
          final width=bounds.maxWidth;
          final cols=width>=1000?3:width>=570?2:1;
          return Wrap(spacing:12,runSpacing:12,children:[
            for(final k in groups[group]!)SizedBox(key:ValueKey(k),width:(width-12*(cols-1))/cols,
              child:MetricCard(k,data[k],reading:readings[k]))]);
        }),
-       const Notice('网络和磁盘读写为原始采样值。分享前请移除设备信息。'),
+       if(groups.containsKey(group))const Notice('网络和磁盘读写为原始采样值。分享前请移除设备信息。'),
      ]))),
  ]);
 }
