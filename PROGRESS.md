@@ -12,3 +12,4 @@ Dev.4 (4c1c1b2) published in run 50963006767. Client build 50963006149 passed on
 0.2.0 Dev. Windows DPAPI protects the complete profile. Other platforms save only address and username. Network and disk counters remain in native units pending timebase verification. No saved TOTP or session. Added temporary-directory credential tests and dashboard tests.
 0.2.0-dev.5 d399a01 published via run 50965017474. Windows 11 tests passed, build 50965017022 artifact 17508047531. Pending real restart and handheld input validation.
 0.3.0 beta candidate. Synthetic offline preview and fake NAS tests cover three viewport sizes, login, partial response, disconnect and clearing. Await CI and real handheld validation.
+Audited 13 remote main commits for known credentials and user endpoint strings. Added version-tagged Stable workflow and verified-commit Windows ZIP upload with SHA256. Dev remains prerelease.

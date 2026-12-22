@@ -1,6 +1,7 @@
 name: Gizlet Dev
 on:
   push:
+    tags: ["v[0-9]*"]
     branches: [main]
   workflow_dispatch:
 concurrency:
@@ -9,7 +10,7 @@ concurrency:
 permissions: {}
 jobs:
   package:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'push' && github.ref_type == 'tag' && !contains(github.ref_name, '-'))
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -33,8 +34,69 @@ jobs:
           if-no-files-found: error
   release:
     needs: package
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' || (github.event_name == 'push' && github.ref_type == 'tag' && !contains(github.ref_name, '-'))
     permissions:
       contents: write
       id-token: write
     uses: gizlet/.github/.github/workflows/store-channels.yml@latest
+  windows:
+    if: github.ref == 'refs/heads/main' || github.ref_type == 'tag'
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          cache: true
+      - name: Test and package Windows x64
+        shell: pwsh
+        run: |
+          flutter create --platforms=windows --no-pub --project-name fnos_manager .
+          if ($LASTEXITCODE) { exit 1 }
+          if (Test-Path test/widget_test.dart) { Remove-Item test/widget_test.dart }
+          flutter pub get
+          if ($LASTEXITCODE) { exit 1 }
+          flutter test
+          if ($LASTEXITCODE) { exit 1 }
+          flutter build windows --release
+          if ($LASTEXITCODE) { exit 1 }
+          $dir = 'build/windows/x64/runner/Release'
+          foreach ($file in 'fnos_manager.exe','flutter_windows.dll','data/flutter_assets') {
+            if (!(Test-Path "$dir/$file")) { throw "Missing $file" }
+          }
+          Copy-Item LICENSE,README.md "$dir/"
+          Compress-Archive -Path "$dir/*" -DestinationPath fnOS-Manager-Windows-x64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-portable
+          path: fnOS-Manager-Windows-x64.zip
+          if-no-files-found: error
+  downloads:
+    needs: [windows, release]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-portable
+      - name: Attach Windows portable build to matching release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_REF_TYPE" == branch ]]; then
+            tag=$(gh release list --limit 50 --json tagName --jq '.[].tagName' | grep -E "^v[0-9.]+-dev[.]${GITHUB_RUN_NUMBER}$")
+          fi
+          test "$(gh api "repos/$GH_REPO/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          file=fnOS-Manager-Windows-x64.zip
+          unzip -tq "$file"
+          sha256sum "$file" | tee SHA256SUMS.txt
+          gh release upload "$tag" "$file" SHA256SUMS.txt --clobber
+          gh release view "$tag" --json assets --jq '.assets[].name'

@@ -13,3 +13,11 @@ Windows can remember a password after successful login using current-user DPAPI.
 登录成功才更新本地记录。Windows 密码保存默认关闭，仅在个人电脑上勾选。断开仅关闭本地连接，清除记录需点「清除本机登录信息」。虚拟键盘提供英文和符号，中文请使用系统输入法。网络与磁盘读写保留设备原始数值。
 
 验收时检查双重验证、重启回填、切换设备、断网重连和清除记录。反馈请附版本、操作系统、步骤和脱敏报错。不要提交登录信息、抓包或原始日志。
+
+## 下载和更新
+
+[正式版](https://github.com/U0Axuan/fnOS-Manager/releases/latest) · [开发版及公测包](https://github.com/U0Axuan/fnOS-Manager/releases) · [Gizlet Store](https://gizlet.io/github.com/u0axuan/fnos-manager)
+
+正式版使用 vX.Y.Z 标签，开发版使用 vX.Y.Z-dev.N 标签。首个正式版发布前，请在 Releases 中选择带 Pre-release 标记的公测版。Windows 便携包附 SHA256SUMS.txt。使用 PowerShell 执行 Get-FileHash .\fnOS-Manager-Windows-x64.zip 核对下载文件。更新时退出客户端并解压到新文件夹。
+
+Gizlet 通过启动器选择更新频道。Windows 便携版需自行下载目标版本。没有内置静默更新。
