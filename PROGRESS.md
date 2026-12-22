@@ -36,3 +36,5 @@ Dev 51015435409 passed Windows (51 tests), Linux, ARM64 package and Store. Revie
 Stable v0.8.0 02329c1 run 51016989369 confirmed Store published, GitHub Windows zip + checksums. Windows 51 passed, Linux 50 passed one skipped. Hardware still pending.
 0.9.0 monitoring uses in-memory samples only. User chose read-only additions. No power or stop endpoints.
 Dev run 51019127399 passed both targets, Store and downloads. Reviewed synthetic trend and disk views at 640x480. 54 Windows tests. No live NAS or handheld tests.
+Stable v0.9.0 35c9dee run 51020804880 Store published, Windows ZIP + checksums confirmed, Windows 54 and Linux 53 passed (1 skipped).
+0.10.0 uses existing confirmed upload and download permissions only. Snapshot before upload, SHA-256 in version name. No writes to a live NAS during development.

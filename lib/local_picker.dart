@@ -4,8 +4,9 @@ import 'package:gizlet_device_input/gizlet_device_input.dart';
 import 'ui.dart';
 
 class LocalPicker extends StatefulWidget{
-  const LocalPicker({super.key,required this.start});
+  const LocalPicker({super.key,required this.start,this.directory=false,this.saves=false});
   final Directory start;
+  final bool directory,saves;
   @override
   State<LocalPicker> createState()=>_LocalPickerState();
 }
@@ -20,7 +21,7 @@ class _LocalPickerState extends State<LocalPicker>{
     if(busy)return;
     setState((){busy=true;error='';});
     try{
-      final results=await next.list(followLinks:false).where((f)=>f is Directory||f is File).take(10001).toList();
+      final results=await next.list(followLinks:false).where((f)=>f is Directory||(!widget.directory&&f is File)).take(10001).toList();
       if(!mounted)return;
       if(results.length>10000){error='目录过大，请使用手动路径';return;}
       results.sort((a,b)=>(a is Directory)==(b is Directory)?a.path.toLowerCase().compareTo(b.path.toLowerCase()):a is Directory?-1:1);
@@ -40,8 +41,9 @@ class _LocalPickerState extends State<LocalPicker>{
       }
       return null;
     })},child:Scaffold(
-      appBar:AppBar(title:const Text('选择本机文件'),actions:[
-        TextButton(onPressed:()=>Navigator.pop(context,''),child:const Text('手动路径'))]),
+      appBar:AppBar(title:Text(widget.directory?'选择保存目录':widget.saves?'选择本机存档':'选择本机文件'),actions:[
+        if(widget.directory)FilledButton(onPressed:busy||error.isNotEmpty?null:()=>Navigator.pop(context,dir.path),child:const Text('保存到这里'))
+        else if(!widget.saves)TextButton(onPressed:()=>Navigator.pop(context,''),child:const Text('手动路径'))]),
       body:Frame(Column(children:[
         const SizedBox(height:8),
         FilterBox('搜索本地目录', (s)=>setState(()=>query=s),key:ObjectKey(rows)),
@@ -49,7 +51,7 @@ class _LocalPickerState extends State<LocalPicker>{
           onTap:busy||dir.path==dir.parent.path?null:()=>load(dir.parent)),
         if(busy)const LinearProgressIndicator(),
         if(error.isNotEmpty)Notice(error,error:true),
-        if(!busy&&filtered.isEmpty)const Notice('未找到可选文件'),
+        if(!busy&&filtered.isEmpty)Notice(widget.directory?'没有子目录，可保存到这里':'未找到可选文件'),
         Expanded(child:ListView.builder(key:ValueKey('${dir.path}/$query'),itemCount:filtered.length,itemBuilder:(_,i){
           final f=filtered[i];
           return ListTile(autofocus:i==0,leading:Icon(f is Directory?Icons.folder:Icons.insert_drive_file_outlined),

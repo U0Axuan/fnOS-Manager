@@ -54,6 +54,14 @@ void main(){
         await snapshot('login');
         await tap('离线体验 · 无需账号');
         await snapshot('dashboard');
+        await t.tap(find.byTooltip('游戏资源'));await t.pumpAndSettle();
+        await tap('游戏库');
+        await snapshot('games');
+        await tap('存档');
+        await snapshot('saves');
+        await tap('恢复');
+        await tap('取消');
+        await t.pageBack();await t.pumpAndSettle();
         await tap('趋势');
         expect(find.text('接收'),findsOneWidget);
         await snapshot('trends');

@@ -1,3 +1,4 @@
+import 'games.dart';
 import 'monitor.dart';
 import 'maintenance.dart';
 import 'ui.dart';
@@ -228,6 +229,12 @@ class _HomeState extends State<Home>{
      await showDialog<void>(context:context,builder:(_)=>Maintenance(client));
      if(mounted&&online)schedule();
    }),
+ if(online)IconButton(tooltip:'游戏资源',icon:const Icon(Icons.sports_esports_outlined),
+   onPressed:busy?null:()async{
+     timer?.cancel();
+     await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>GamesPage(client:client,profiles:profiles,account:user.text.trim())));
+     if(mounted&&online)schedule();
+   }),
  if(online)TextButton.icon(label:const Text('应用'),icon:const Icon(Icons.apps_rounded),
    onPressed:busy?null:()async{
      timer?.cancel();
@@ -285,7 +292,7 @@ class _HomeState extends State<Home>{
            if(split)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
              Expanded(flex:6,child:inputs),const SizedBox(width:20),Expanded(flex:5,child:actions)])
            else ...[inputs,actions],
-           Text('0.9.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
+           Text('0.10.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
          ]))))));
  });
 
