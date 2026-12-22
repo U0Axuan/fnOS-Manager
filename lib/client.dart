@@ -1,3 +1,4 @@
+import 'file_ops.dart';
 import 'center.dart';
 import 'transfer.dart';
 import 'dart:async';
@@ -63,7 +64,7 @@ class Client {
    if(closed||center==null)throw const CenterError('请重新登录');
    return AppCenter(center.call);
  }
- String? _uid;
+ String? _uid,_uploadToken;
  Uint8List? _key;
  String? _challenge;
  late final RSAPublicKey _rsa;
@@ -133,6 +134,7 @@ class Client {
        _challenge=r['accessToken'];return false;
      }
      if((r['token']==null&&r['ticket']==null)||r['secret']==null)throw StateError('Incomplete');
+     _uploadToken=r['token'] is String?r['token']:null;
      _uid=r['uid']?.toString();
      _key=crypt(false,k,iv,base64Decode(r['secret']));_challenge=null;
      if(r['ticket'] is String&&r['ticket'].isNotEmpty){
@@ -154,6 +156,20 @@ class Client {
    final r=await _call({'req':'file.ls',if(path!=null)'path':path});
    return entries(r,path,_uid);
  }
+ Future<void> changeFile(FilePlan plan,void Function(int) report)async{
+   final key=_key,token=_uploadToken;
+   if(key==null||closed)throw const FileProblem('请重新登录');
+   if(plan.action==Change.upload&&(token==null||token.isEmpty))throw const FileProblem('当前会话无法上传');
+   final r=await _call(plan.request());
+   if(rejected(r)||r['result']!='succ')throw const FileProblem('未确认操作结果，请刷新目录核对');
+   if(plan.action==Change.upload){
+     if(closed)throw const FileProblem('连接已断开');
+     await sendLocal(_http,base,plan,r,token!,(path)=>sign(key,path).substring(0,44),report);
+     if(!(await folder(plan.path)).any((f)=>f.name==plan.argument&&!f.folder&&f.size==plan.size)){
+       throw const FileProblem('未能核实上传结果，请刷新目录核对');
+     }
+   }
+ }
  Future<Uri> downloadLink(NasItem item)async{
    if(_key==null||closed||item.folder||item.path.isEmpty)throw const FileProblem('文件不可用');
    final r=await _call({'req':'file.download','files':[item.path]});
@@ -161,7 +177,7 @@ class Client {
  }
  void close(){
    if(closed)return;
-   closed=true;_center?.close();_center=null;_challenge=null;_key?.fillRange(0,_key!.length,0);_key=null;
+   closed=true;_uploadToken=null;_center?.close();_center=null;_challenge=null;_key?.fillRange(0,_key!.length,0);_key=null;
    for(final p in _pending.values){p.completeError(StateError('Disconnected'));}
    _pending.clear();_ws?.close();_http.close(force:true);
  }

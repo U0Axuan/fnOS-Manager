@@ -28,3 +28,5 @@ v0.6.0 6cffd3c released. Dev 51007032604 and Stable 51007718335 passed. Reviewed
 0.7.0 replaces animated expansion with a scrollable dialog. External navigation opt-in with QR fallback. Firmware preflight only. Pending CI.
 CI 51010754293 found intrinsic QR layout issue, fixed with tight dimensions. Added native package details.
 Dev 51011032360 passed both targets and store. Added dark first-open preview artifact. Live firmware remains delegated to the official UI.
+Stable 0.7.0 ff7c872 run 51012430124 published. Windows 45 passed, Linux 44 + one skip. Dark detail preview reviewed in 51011795864. Native firmware submission pending verified API.
+0.8.0 file commands isolated in file_ops.dart. No delete request. NAS writes require individual confirmation. Direct upload compatibility pending.

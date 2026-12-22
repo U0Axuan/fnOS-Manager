@@ -90,29 +90,69 @@ String localName(String name){
 class Transfer {
   HttpClient? _http;
   bool cancelled=false;
-  void cancel(){cancelled=true;_http?.close(force:true);}
+  Completer<void>? _gate;
+  bool get paused=>_gate!=null;
+  void pause(){if(!cancelled)_gate??=Completer<void>();}
+  void resume(){_gate?.complete();_gate=null;}
+  Future<void> ready()async{
+    while(_gate!=null){await _gate!.future;}
+    check();
+  }
+  void cancel(){cancelled=true;resume();_http?.close(force:true);}
   void check(){if(cancelled)throw const FileProblem('已取消下载');}
 
   Future<File> fetch(Uri uri,NasItem item,Directory dir,void Function(int,int?) progress)async{
-    check();
-    final http=_http=HttpClient()..autoUncompress=false..connectionTimeout=const Duration(seconds:15);
-    try{
-      final req=await http.getUrl(uri);
-      req.followRedirects=false;
-      req.headers.set('Accept-Encoding','identity');
-      final res=await req.close().timeout(const Duration(seconds:25));
-      if(res.statusCode!=200)throw FileProblem('下载失败（HTTP ${res.statusCode}），请刷新后重试');
-      final type=res.headers.contentType?.mimeType;
-      if(res.headers.value('content-disposition')==null&&
-         ((type=='text/html'&&!RegExp(r'\.html?$',caseSensitive:false).hasMatch(item.name))||
-          (type=='application/json'&&!item.name.toLowerCase().endsWith('.json')))){
-        throw const FileProblem('服务器返回了提示页面，请重新登录');
-      }
-      final length=res.contentLength;
-      if(length>=0&&item.size!=null&&length!=item.size)throw const FileProblem('文件大小已改变，请刷新目录');
-      return await save(res.timeout(const Duration(seconds:30)),dir,item.name,
-          item.size??(length>=0?length:null),progress);
-    }finally{http.close(force:true);}
+    return save(read(uri,item),dir,item.name,item.size,progress);
+  }
+
+  Stream<List<int>> read(Uri uri,NasItem item)async*{
+    int offset=0,retries=0;
+    String? tag;
+    int? total=item.size;
+    while(true){
+      await ready();
+      final http=_http=HttpClient()..autoUncompress=false..connectionTimeout=const Duration(seconds:15);
+      try{
+        final req=await http.getUrl(uri);
+        req.followRedirects=false;
+        req.headers.set('Accept-Encoding','identity');
+        if(offset>0){
+          req.headers.set('Range','bytes=$offset-');
+          req.headers.set('If-Range',tag!);
+        }
+        final res=await req.close().timeout(const Duration(seconds:25));
+        final etag=res.headers.value('etag');
+        if(offset==0){
+          if(res.statusCode!=200)throw FileProblem('下载失败（HTTP ${res.statusCode}），请刷新后重试');
+          if(etag!=null&&etag.startsWith('"')&&etag.endsWith('"'))tag=etag;
+          if(res.contentLength>=0)total??=res.contentLength;
+        }else if(res.statusCode!=206||etag!=tag||
+          res.headers.value('content-range')!='bytes $offset-${total!-1}/$total'){
+          throw const FileProblem('文件已改变或服务器不支持续传，请重新下载');
+        }
+        final type=res.headers.contentType?.mimeType;
+        if(res.headers.value('content-disposition')==null&&
+           ((type=='text/html'&&!RegExp(r'\.html?$',caseSensitive:false).hasMatch(item.name))||
+            (type=='application/json'&&!item.name.toLowerCase().endsWith('.json')))){
+          throw const FileProblem('服务器返回了提示页面，请重新登录');
+        }
+        if(res.contentLength>=0&&total!=null&&res.contentLength!=total-offset){
+          throw const FileProblem('文件大小已改变，请刷新目录');
+        }
+        await for(final chunk in res.timeout(const Duration(seconds:30))){
+          await ready();
+          offset+=chunk.length;
+          if(total!=null&&offset>total)throw const FileProblem('内容超出预期大小');
+          yield chunk;
+        }
+        if(total==null||offset==total)return;
+        throw const HttpException('Incomplete');
+      }catch(e){
+        check();
+        if((e is! SocketException&&e is! HttpException&&e is! TimeoutException)||
+            total==null||offset<=0||offset>=total||tag==null||retries++>=2)rethrow;
+      }finally{http.close(force:true);}
+    }
   }
 
   Future<File> save(Stream<List<int>> stream,Directory dir,String name,int? size,void Function(int,int?) progress)async{
@@ -127,7 +167,7 @@ class Transfer {
       final clock=Stopwatch()..start();
       try{
         await for(final chunk in stream){
-          check();
+          await ready();
           count+=chunk.length;
           if(size!=null&&count>size)throw const FileProblem('下载内容超过预期大小');
           await handle.writeFrom(chunk);

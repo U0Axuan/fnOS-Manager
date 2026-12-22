@@ -279,7 +279,7 @@ class _HomeState extends State<Home>{
            if(split)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
              Expanded(flex:6,child:inputs),const SizedBox(width:20),Expanded(flex:5,child:actions)])
            else ...[inputs,actions],
-           Text('0.7.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
+           Text('0.8.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
          ]))))));
  });
 

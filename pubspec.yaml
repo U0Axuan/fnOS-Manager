@@ -1,5 +1,5 @@
 name: fnos_manager
-version: 0.7.0
+version: 0.8.0
 publish_to: none
 environment:
   sdk: ^3.13.0
