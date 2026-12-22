@@ -6,3 +6,4 @@
 - [ ] Install on ARM64. Capture real UI screenshots.
 - [x] Verify Dev.3 Store page and ARM64 lite install resolution.
 - [x] Add selectable metric text and per-card clipboard action.
+- [x] 0.2.0 profile, short links and resource summaries. Verify Windows unlock, disconnect, restart and forget on device.

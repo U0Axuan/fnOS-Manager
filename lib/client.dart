@@ -6,13 +6,23 @@ import 'dart:typed_data';
 import 'package:basic_utils/basic_utils.dart' show CryptoUtils;
 import 'package:pointycastle/export.dart';
 
-Uri endpoint(String input) {
-  final u = Uri.parse(input.trim());
+String origin(String input) {
+  final text = input.trim();
+  final match = RegExp(r'^(?:(?:https://)?fnos\.net/)?([a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)/?$',caseSensitive:false).firstMatch(text);
+  if (match != null) return 'https://${match[1]!.toLowerCase()}.fnos.net';
+  if (!text.toLowerCase().startsWith('https://') || text.contains('\\') || text.contains('@')) {
+    throw const FormatException('Invalid address');
+  }
+  final u = Uri.parse(text);
   if (u.scheme != 'https' || u.host.isEmpty || u.userInfo.isNotEmpty ||
       u.hasQuery || u.hasFragment || (u.path.isNotEmpty && u.path != '/')) {
     throw const FormatException('HTTPS origin required');
   }
-  return u.replace(scheme:'wss',path:'/websocket',query:'type=main');
+  return u.origin;
+}
+
+Uri endpoint(String input) {
+  return Uri.parse(origin(input)).replace(scheme:'wss',path:'/websocket',query:'type=main');
 }
 
 typedef Json = Map<String,dynamic>;

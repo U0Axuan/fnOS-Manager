@@ -8,3 +8,5 @@ GitHub Dev selected. Main pushes publish test builds only. Existing Gizlet insta
 Dev.2 passed four tests and packaging but Store rejected explicit native platform missing in flutter_gizlet manifest. Omit optional platform to match the generated package.
 Dev.3 at 9a9a1b9 passed Store indexing (run 50960022513). Release ready, visibility published, ARM64 lite split=2 Dev install resolves to v0.1.0-dev.3. Device test pending. https://gizlet.io/github.com/u0axuan/fnos-manager
 Windows feedback confirmed login and read-only data. Added selectable summaries and details plus one-click copy of rendered text only. Clipboard tests run in CI. Native Windows context menu awaits manual validation.
+Dev.4 (4c1c1b2) published in run 50963006767. Client build 50963006149 passed on both platforms, Windows artifact 17506753232. Seven tests passed. Windows mouse interaction still needs hands-on verification.
+0.2.0 Dev. Windows DPAPI protects the complete profile. Other platforms save only address and username. Network and disk counters remain in native units pending timebase verification. No saved TOTP or session. Added temporary-directory credential tests and dashboard tests.
