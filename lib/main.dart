@@ -113,5 +113,5 @@ class _HomeState extends State<Home>{
  child:Card(margin:EdgeInsets.zero,color:Colors.white,child:ExpansionTile(
  title:Text(k),subtitle:Text((data[k]??'等待读取').split('\n').first,maxLines:1,overflow:TextOverflow.ellipsis),
  children:[Padding(padding:const EdgeInsets.all(16),child:Text(data[k]??'等待读取'))]))) ]))
- ])))))));
+ ]))))));
 }
