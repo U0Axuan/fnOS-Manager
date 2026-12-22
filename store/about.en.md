@@ -1,0 +1,1 @@
+Unofficial experimental read-only client for fnOS 1.2.1202. Chinese UI. Requires a trusted HTTPS origin and keyboard. Supports TOTP. Disconnect closes the connection only. Handheld login has not been verified.
