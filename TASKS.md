@@ -1,0 +1,5 @@
+- [x] Port authentication, TOTP and eleven allowlisted queries.
+- [ ] Validate Dart login and telemetry units on fnOS 1.2.1202. Check partial failures and offline states.
+- [ ] Profiles, soft keyboard, localization, session logout and focus navigation.
+- [ ] Commit generated pubspec.lock. Verify desktop build and handheld package.
+- [ ] Store art, metadata, project check and install verification.
