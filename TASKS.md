@@ -17,3 +17,4 @@
 - [x] Responsive sign-in, fixed tabs, light/dark themes, shared search, keyboard and preview tests.
 - [ ] Check v0.6.0 on physical handheld with directional controls and live NAS.
 - [ ] Verify documented fnOS firmware management API before enabling native submission.
+- [x] Test card first open, consent and missing browser, QR and native app information on synthetic data.

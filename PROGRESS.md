@@ -27,3 +27,4 @@ Dev 51006208128 passed, including 44 Windows tests. Verified compact login actio
 v0.6.0 6cffd3c released. Dev 51007032604 and Stable 51007718335 passed. Reviewed corrected subtitle previews. Store published, Windows zip and checksums confirmed. Windows 44 passed, Linux 43 passed 1 skipped.
 0.7.0 replaces animated expansion with a scrollable dialog. External navigation opt-in with QR fallback. Firmware preflight only. Pending CI.
 CI 51010754293 found intrinsic QR layout issue, fixed with tight dimensions. Added native package details.
+Dev 51011032360 passed both targets and store. Added dark first-open preview artifact. Live firmware remains delegated to the official UI.

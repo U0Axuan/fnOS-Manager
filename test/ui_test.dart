@@ -56,6 +56,7 @@ void main(){
         await snapshot('dashboard');
         await tap('CPU');
         expect(find.text('复制全部'),findsOneWidget);
+        await snapshot('detail');
         await tap('关闭');
         await t.tap(find.byTooltip('系统升级'));await t.pumpAndSettle();
         await tap('升级入口');
