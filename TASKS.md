@@ -3,3 +3,4 @@
 - [ ] Profiles, soft keyboard, localization, session logout and focus navigation.
 - [ ] Commit generated pubspec.lock. Verify desktop build and handheld package.
 - [ ] Store art, metadata, project check and install verification.
+- [ ] Check Dev release status and install on ARM64. Capture real UI screenshots.

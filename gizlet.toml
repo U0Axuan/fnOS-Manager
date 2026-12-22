@@ -4,6 +4,11 @@ version = "0.1.0"
 kind = "app"
 runtime = 1
 category = "app"
+platform = "native"
+icon = "art/icon.png"
+cover = "art/cover.png"
+color = "#102450"
+about = "Unofficial experimental read-only client for fnOS 1.2.1202. Chinese UI. Requires a trusted HTTPS origin and keyboard. Supports TOTP. Disconnect closes the connection only. Handheld login has not been verified."
 description = "Monitor your fnOS NAS over a verified HTTPS connection."
 [descriptions]
 zh-CN = "连接飞牛 NAS，查看系统负载、网络和存储状态。"
