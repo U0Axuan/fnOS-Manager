@@ -1,3 +1,4 @@
+import 'local_picker.dart';
 import 'file_ops.dart';
 import 'preview.dart';
 import 'keypad.dart';
@@ -89,7 +90,11 @@ class _FilesPageState extends State<FilesPage>{
         validName(name);
         plans.add(FilePlan(source==null?Change.mkdir:Change.rename,source?.path??here,name));
       }else if(op=='上传'){
-        final path=await enter('本地文件绝对路径');
+        final home=Platform.environment[Platform.isWindows?'USERPROFILE':'HOME'];
+        String? path=home==null||home.isEmpty?'':await Navigator.push<String>(context,
+          MaterialPageRoute(builder:(_)=>LocalPicker(start:Directory(home))));
+        if(!mounted)return;
+        if(path=='')path=await enter('本地文件绝对路径');
         if(path==null||!mounted)return;
         final file=File(path);
         if(!file.isAbsolute||(Platform.isWindows&&!RegExp(r'^[A-Za-z]:[\\/]').hasMatch(path))||
@@ -149,7 +154,7 @@ class _FilesPageState extends State<FilesPage>{
         }
       }
       if(!mounted)return;
-      setState((){loading=false;pending=null;});
+      setState((){loading=false;writing=false;pending=null;});
       await load([...trail]);
       if(notice.isEmpty)notice=widget.preview?'已模拟$op':'已提交$op，请核对目录';
     }catch(e){notice=e is FileProblem?e.message:'操作结果未确认，请刷新核对，勿重复提交';}
