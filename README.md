@@ -1,12 +1,12 @@
 # fnOS Manager
-Independent read-only client for fnOS owners on Windows and Gizlet ARM64. Version 0.3.0 covers HTTPS device profiles, WSS login with optional TOTP, system, network and storage monitoring. No system or file changes. Use the final HTTPS origin of your own NAS. The web target is deferred until cross-origin NAS access can be verified.
+Independent read-only client for fnOS owners on Windows and Gizlet ARM64. Version 0.4.0 covers HTTPS device profiles, WSS login with optional TOTP, system, network and storage monitoring. No system or file changes. Use the final HTTPS origin of your own NAS. The web target is deferred until cross-origin NAS access can be verified.
 
 Flutter 3.47.0, flutter_gizlet 0.4.1. On Windows install Visual Studio Desktop C++ tools and Flutter. Run flutter create --platforms=windows --no-pub . then flutter pub get and flutter run -d windows. Use scripts/dev.sh test, run, build or package from Bash. Keyboard Tab/Enter, mouse and handheld D-pad/A/B are target inputs. See the beta notes below.
 
 Copyright 2026 U0Axuan. GPL-3.0-only. See LICENSE. Unofficial client. Protocol references include https://github.com/Timandes/pyfnos and user-run compatibility tests.
 Windows can remember a password after successful login using current-user DPAPI. Enable only on a private Windows account. Anyone using that account can access its saved password. Clearing the local profile does not revoke NAS sessions. Gizlet remembers only address and username when its home directory is writable.
 
-## 0.3.0 公测说明
+## 使用说明
 
 完整解压 Windows x64 ZIP 后运行 fnos_manager.exe。先选「离线体验」查看模拟数据。真机请用低权限测试账号，确认地址属于自己的设备。支持可信 HTTPS、设备 ID 和 FN Connect 短链接。仅支持只读状态查询。
 
@@ -18,7 +18,7 @@ Windows can remember a password after successful login using current-user DPAPI.
 
 [正式版](https://github.com/U0Axuan/fnOS-Manager/releases/latest) · [开发版及公测包](https://github.com/U0Axuan/fnOS-Manager/releases) · [Gizlet Store](https://gizlet.io/github.com/u0axuan/fnos-manager)
 
-正式版使用 vX.Y.Z 标签，开发版使用 vX.Y.Z-dev.N 标签。首个正式版发布前，请在 Releases 中选择带 Pre-release 标记的公测版。Windows 便携包附 SHA256SUMS.txt。使用 PowerShell 执行 Get-FileHash .\fnOS-Manager-Windows-x64.zip 核对下载文件。更新时退出客户端并解压到新文件夹。
+正式版使用 vX.Y.Z 标签，开发版使用 vX.Y.Z-dev.N 标签。开发版在 Releases 中标为 Pre-release。Windows 便携包附 SHA256SUMS.txt。使用 PowerShell 执行 Get-FileHash .\fnOS-Manager-Windows-x64.zip 核对下载文件。更新时退出客户端并解压到新文件夹。
 
 Gizlet 通过启动器选择更新频道。Windows 便携版需自行下载目标版本。没有内置静默更新。
 在 Windows 顶栏选择「更新频道」，默认为 Stable，切换 Dev 后点击「检查更新」。仅查询公开 GitHub 版本，不传输 NAS 信息。复制下载页链接后在浏览器下载并核对校验值。

@@ -11,3 +11,4 @@
 - [x] Windows Stable and Dev selection, local preference, release filtering.
 - [x] Personal file browser and cancellable local single-file transfer.
 - [ ] Validate live file.ls paths, download links and file hashes on fnOS 1.2.1202.
+- [x] Enable gated Stable release after tested Dev downloads.
