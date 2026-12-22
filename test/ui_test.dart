@@ -31,7 +31,7 @@ void main(){
         final key=GlobalKey();
         final theme=managerTheme(dark?Brightness.dark:Brightness.light);
         await t.pumpWidget(RepaintBoundary(key:key,child:MaterialApp(
-          theme:theme.copyWith(appBarTheme:theme.appBarTheme.copyWith(titleTextStyle:theme.appBarTheme.titleTextStyle?.copyWith(fontFamily:'Microsoft YaHei UI')),textTheme:theme.textTheme.apply(fontFamily:'Microsoft YaHei UI')),
+          theme:theme.copyWith(listTileTheme:theme.listTileTheme.copyWith(subtitleTextStyle:theme.listTileTheme.subtitleTextStyle?.copyWith(fontFamily:'Microsoft YaHei UI')),appBarTheme:theme.appBarTheme.copyWith(titleTextStyle:theme.appBarTheme.titleTextStyle?.copyWith(fontFamily:'Microsoft YaHei UI')),textTheme:theme.textTheme.apply(fontFamily:'Microsoft YaHei UI')),
           debugShowCheckedModeBanner:false,home:Home(profileStore:Profiles(dir)))));
         await t.pumpAndSettle();
         Future<void> snapshot(String page)async{

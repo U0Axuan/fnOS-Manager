@@ -23,3 +23,4 @@ Stable v0.4.0 eaf6d90 released via 50993878553. Both builds, GitHub assets and G
 Stable v0.5.0 commit 3e9aab4. Dev 50998672220 and Stable 50999300675 succeeded. Windows 38 tests passed and Linux 37 passed with one Windows-only skip. No live NAS changes. Live app login, web launch, install and upgrade remain unverified.
 0.6.0 visual refresh. Added CI visual checks using only synthetic preview data and isolated empty profile directories. Pending review of rendered images.
 Dev 51005252369 passed. Preview review revealed test view metrics mismatching constraints and missing MaterialIcons in widget tests. Corrected both and widened compact login breakpoint.
+Dev 51006208128 passed, including 44 Windows tests. Verified compact login actions, icons, monitoring, apps and files. Applied test font to tile subtitles as well. Stable gated on CI. Live NAS and device validation still open.

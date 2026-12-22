@@ -247,7 +247,7 @@ class _HomeState extends State<Home>{
        CheckboxListTile(controlAffinity:ListTileControlAffinity.leading,contentPadding:EdgeInsets.zero,
          title:const Text('记住设备和用户名'),value:remember,onChanged:busy?null:(v)=>setState((){remember=v==true;if(!remember)savePassword=false;})),
        if(Platform.isWindows)CheckboxListTile(controlAffinity:ListTileControlAffinity.leading,contentPadding:EdgeInsets.zero,
-         title:const Text('记住密码'),subtitle:const Text('仅当前 Windows 用户可解密'),value:savePassword,
+         title:const Text('记住密码'),subtitle:const Text('仅本机当前用户可解密'),value:savePassword,
          onChanged:busy||!remember?null:(v)=>setState(()=>savePassword=v==true)),
        if(stored)TextButton(onPressed:busy?null:forget,child:const Text('清除本机登录信息')),
      ],

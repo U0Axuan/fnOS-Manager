@@ -64,7 +64,7 @@ jobs:
           $env:FN_CAPTURE = "1"
           flutter test
           if ($LASTEXITCODE) { exit 1 }
-          ./scripts/preview.ps1
+          if ($env:GITHUB_REF_TYPE -eq "branch") { ./scripts/preview.ps1 }
           $version = ((Get-Content gizlet.toml | Select-String '^version =').Line.Split('"'))[1]
           if ($env:GITHUB_REF_TYPE -eq 'branch') { $version = "$version-dev.$env:GITHUB_RUN_NUMBER" }
           flutter build windows --release "--dart-define=FN_VERSION=$version"
