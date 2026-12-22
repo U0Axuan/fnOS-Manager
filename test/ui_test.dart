@@ -12,6 +12,8 @@ void main(){
   final captures=Platform.environment['FN_CAPTURE']=='1'&&Platform.isWindows;
   setUpAll(()async{
     if(captures){
+      final icons=FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+      await icons.load();
       final font=File(r'C:\Windows\Fonts\msyh.ttc');
       if(font.existsSync()){
         final loader=FontLoader('Microsoft YaHei UI')..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())));
@@ -24,12 +26,12 @@ void main(){
       testWidgets('login, files and apps ${size.width} dark=$dark',(t)async{
         final dir=Directory.systemTemp.createTempSync();
         addTearDown(()=>dir.deleteSync(recursive:true));
-        await t.binding.setSurfaceSize(size);
-        addTearDown(()=>t.binding.setSurfaceSize(null));
+        t.view.devicePixelRatio=1; t.view.physicalSize=size;
+        addTearDown((){t.view.resetPhysicalSize();t.view.resetDevicePixelRatio();});
         final key=GlobalKey();
         final theme=managerTheme(dark?Brightness.dark:Brightness.light);
         await t.pumpWidget(RepaintBoundary(key:key,child:MaterialApp(
-          theme:theme.copyWith(textTheme:theme.textTheme.apply(fontFamily:'Microsoft YaHei UI')),
+          theme:theme.copyWith(appBarTheme:theme.appBarTheme.copyWith(titleTextStyle:theme.appBarTheme.titleTextStyle?.copyWith(fontFamily:'Microsoft YaHei UI')),textTheme:theme.textTheme.apply(fontFamily:'Microsoft YaHei UI')),
           debugShowCheckedModeBanner:false,home:Home(profileStore:Profiles(dir)))));
         await t.pumpAndSettle();
         Future<void> snapshot(String page)async{

@@ -237,7 +237,7 @@ class _HomeState extends State<Home>{
 
  Widget loginPanel()=>LayoutBuilder(builder:(context,box){
    final theme=Theme.of(context);
-   final split=!second&&box.maxWidth>=600&&box.maxHeight<600;
+   final split=!second&&box.maxWidth>=550&&box.maxHeight<600;
    final inputs=Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
      if(second)field(otp,'六位验证码',hidden:true)
      else ...[field(address,'HTTPS 地址或设备 ID'),destination(),field(user,'用户名'),field(password,'密码',hidden:true)],
