@@ -1,0 +1,31 @@
+name: Client builds
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.0'
+          cache: true
+      - if: runner.os == 'Windows'
+        run: flutter create --platforms=windows --no-pub --project-name fnos_manager .
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test test/client_test.dart
+      - if: runner.os == 'Windows'
+        run: flutter build windows --release
+      - if: runner.os == 'Linux'
+        run: bash scripts/dev.sh package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: fnOS-Manager-${{ runner.os }}
+          path: ${{ runner.os == 'Windows' && 'build/windows/x64/runner/Release/' || 'dist/*.gzl' }}
+          if-no-files-found: error

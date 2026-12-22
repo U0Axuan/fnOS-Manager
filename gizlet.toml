@@ -1,0 +1,13 @@
+id = "io.github.u0axuan.fnosmanager"
+name = "fnOS Manager"
+version = "0.1.0"
+kind = "app"
+runtime = 1
+category = "app"
+description = "Monitor your fnOS NAS over a verified HTTPS connection."
+[descriptions]
+zh-CN = "连接飞牛 NAS，查看系统负载、网络和存储状态。"
+[[packages]]
+target = "aarch64-unknown-linux-gnu"
+tier = "lite"
+entry = "flutter-pi"

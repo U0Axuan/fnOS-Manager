@@ -1,0 +1,20 @@
+name: fnos_manager
+version: 0.1.0
+publish_to: none
+environment:
+  sdk: ^3.13.0
+dependencies:
+  flutter:
+    sdk: flutter
+  gizlet_device_input:
+    git:
+      url: https://github.com/gizlet/device-input
+      ref: v2.0.0
+      path: dart
+  pointycastle: ^3.9.1
+  basic_utils: ^5.7.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true

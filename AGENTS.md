@@ -1,0 +1,1 @@
+See README.md for scope. Run scripts/dev.sh test. Never commit credentials, personal endpoints or captured frames. Keep all NAS operations read-only. Test 640x480, 720x720 and 1024x768, input and exit. Record platform-specific evidence in PROGRESS.md.
