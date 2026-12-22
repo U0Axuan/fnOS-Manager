@@ -12,3 +12,5 @@
 - [x] Personal file browser and cancellable local single-file transfer.
 - [ ] Validate live file.ls paths, download links and file hashes on fnOS 1.2.1202.
 - [x] Enable gated Stable release after tested Dev downloads.
+- [x] App Center UI, HTTPS launch, confirmed install/update and task checks.
+- [ ] Verify session, application entry shapes and opt-in test package lifecycle on fnOS 1.2.1202.

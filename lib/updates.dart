@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'profile.dart';
 
-const currentVersion=String.fromEnvironment('FN_VERSION',defaultValue:'0.4.0-local');
+const currentVersion=String.fromEnvironment('FN_VERSION',defaultValue:'0.5.0-local');
 const project='U0Axuan/fnOS-Manager';
 const zipName='fnOS-Manager-Windows-x64.zip';
 

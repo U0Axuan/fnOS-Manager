@@ -1,5 +1,5 @@
 # fnOS Manager
-Independent read-only client for fnOS owners on Windows and Gizlet ARM64. Version 0.4.0 covers HTTPS device profiles, WSS login with optional TOTP, system, network and storage monitoring. No system or file changes. Use the final HTTPS origin of your own NAS. The web target is deferred until cross-origin NAS access can be verified.
+Independent client for fnOS owners on Windows and Gizlet ARM64. Version 0.5.0 covers HTTPS device profiles, WSS login with optional TOTP, system, network and storage monitoring. Confirmed application operations can change NAS state. Use the final HTTPS origin of your own NAS. The web target is deferred until cross-origin NAS access can be verified.
 
 Flutter 3.47.0, flutter_gizlet 0.4.1. On Windows install Visual Studio Desktop C++ tools and Flutter. Run flutter create --platforms=windows --no-pub . then flutter pub get and flutter run -d windows. Use scripts/dev.sh test, run, build or package from Bash. Keyboard Tab/Enter, mouse and handheld D-pad/A/B are target inputs. See the beta notes below.
 
@@ -8,7 +8,7 @@ Windows can remember a password after successful login using current-user DPAPI.
 
 ## 使用说明
 
-完整解压 Windows x64 ZIP 后运行 fnos_manager.exe。先选「离线体验」查看模拟数据。真机请用低权限测试账号，确认地址属于自己的设备。支持可信 HTTPS、设备 ID 和 FN Connect 短链接。仅支持只读状态查询。
+完整解压 Windows x64 ZIP 后运行 fnos_manager.exe。先选「离线体验」查看模拟数据。真机请用低权限测试账号，确认地址属于自己的设备。支持可信 HTTPS、设备 ID 和 FN Connect 短链接。安装、升级与启动需要账号具备相应权限。
 
 登录成功才更新本地记录。Windows 密码保存默认关闭，仅在个人电脑上勾选。断开仅关闭本地连接，清除记录需点「清除本机登录信息」。虚拟键盘提供英文和符号，中文请使用系统输入法。网络与磁盘读写保留设备原始数值。
 
@@ -28,3 +28,14 @@ Gizlet 通过启动器选择更新频道。Windows 便携版需自行下载目�
 登录后点顶栏「文件」，进入个人目录，点击文件，确认本机保存目录。默认使用用户目录下的 Downloads/fnOS，可编辑为其他本地绝对路径。重复名称自动编号，关闭文件页会取消未完成的传输。下载链接仅在内存中使用，限制为同源 HTTPS，不跟随跳转。暂不支持文件夹打包或断点续传。可在离线体验中保存示例文本。
 
 协议互操作参考 Timandes/pyfnos 的 file.ls 和 XDORG-N1/fnOSTV 的 file.download。目标系统 1.2.1202 尚需实际账号验证目录、下载和掌机保存路径。
+
+## 0.5 应用中心
+
+点击「应用」查看已安装应用、应用商店和可升级版本。网页入口只打开同一台 NAS 的 HTTPS 地址，不传递会话凭据。没有浏览器的设备可复制地址。原生桌面组件、仅 HTTP 服务请从飞牛桌面打开。
+
+1. 启动已停止应用前确认应用标识。启动后刷新状态，再点击打开。
+2. 安装或升级前核对应用来源、版本和真实卷号。若未返回原卷号，请先在 NAS 上确认，不能确定时请取消。可升级列表仅比较数字版本。
+3. 「下载并检查」会让 NAS 下载软件包。若需额外授权、向导或处理依赖，请转到飞牛应用中心。请先阅读软件许可，确认后才提交任务。升级可能中断服务，建议先备份。
+4. 仅在任务成功且已安装版本匹配时报告完成。停止等待或断线不会撤销已提交任务，重试前先到飞牛桌面检查。
+
+当前采用社区互操作资料 Blue-Mink/moo、upchr/meow 和 fnOS 应用中心接口参考。未在 fnOS 1.2.1202 上验证写入操作。测试只使用模拟应用与任务。

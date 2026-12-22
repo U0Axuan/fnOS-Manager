@@ -1,3 +1,4 @@
+import 'center.dart';
 import 'transfer.dart';
 import 'dart:async';
 import 'dart:convert';
@@ -55,6 +56,13 @@ class Client {
  final _pending=<String,Completer<Json>>{};
  final _folders=<String,FolderReply>{};
  late Uri _base;
+ Uri get base=>_base;
+ CenterSession? _center;
+ AppCenter get apps{
+   final center=_center;
+   if(closed||center==null)throw const CenterError('请重新登录');
+   return AppCenter(center.call);
+ }
  String? _uid;
  Uint8List? _key;
  String? _challenge;
@@ -124,9 +132,15 @@ class Client {
      if(otp==null && r['isBindTwofaSecret']==true && r['accessToken'] is String && r['token']==null){
        _challenge=r['accessToken'];return false;
      }
-     if(r['token']==null||r['secret']==null)throw StateError('Incomplete');
+     if((r['token']==null&&r['ticket']==null)||r['secret']==null)throw StateError('Incomplete');
      _uid=r['uid']?.toString();
-     _key=crypt(false,k,iv,base64Decode(r['secret']));_challenge=null;return true;
+     _key=crypt(false,k,iv,base64Decode(r['secret']));_challenge=null;
+     if(r['ticket'] is String&&r['ticket'].isNotEmpty){
+       try{_center=await CenterSession.exchange(_base,r['ticket']);}catch(_){_center=null;}
+     }
+     if(closed){_center?.close();throw StateError('Closed');}
+     if(r['token'] is String)_center??=CenterSession(_base,r['token']);
+     return true;
    }finally{k.fillRange(0,k.length,0);}
  }
  Future<Json?> read(String method) async{
@@ -147,7 +161,7 @@ class Client {
  }
  void close(){
    if(closed)return;
-   closed=true;_challenge=null;_key?.fillRange(0,_key!.length,0);_key=null;
+   closed=true;_center?.close();_center=null;_challenge=null;_key?.fillRange(0,_key!.length,0);_key=null;
    for(final p in _pending.values){p.completeError(StateError('Disconnected'));}
    _pending.clear();_ws?.close();_http.close(force:true);
  }

@@ -18,3 +18,5 @@ v0.3.0-dev.8 public beta commit 9a7bef5. CI 50968927195 passed Windows and ARM64
 0.4 Dev. Added read-only file.ls and file.download, same-origin streaming to local disk, duplicate naming, preview and cancellation. No personal NAS credentials used. Live interoperability pending.
 Added support for intermediary doing frames, alternate vid and an isolated loopback binary transport test with redirect and error-page rejection.
 Dev.10 passed Windows, ARM64 and Store indexing in run 50992465361. Stable releases use an exact Release vX.Y.Z commit title after all Dev jobs pass. Test hardware validation remains open.
+Stable v0.4.0 eaf6d90 released via 50993878553. Both builds, GitHub assets and Gizlet indexing passed. Hardware and live NAS regression remain unverified.
+0.5 App Center. New user-requested exception to read-only scope for explicitly confirmed app actions. No live writes during development. Session credential stays in memory and is not passed to browser. Synthetic tests cover verification, cancellation and three display sizes.

@@ -1,0 +1,188 @@
+import 'keypad.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:gizlet_device_input/gizlet_device_input.dart';
+import 'client.dart';
+import 'center.dart';
+import 'launch.dart';
+
+class AppsPage extends StatefulWidget{
+  const AppsPage({super.key,required this.client,required this.preview});
+  final Client? client;
+  final bool preview;
+  @override
+  State<AppsPage> createState()=>_AppsPageState();
+}
+class _AppsPageState extends State<AppsPage>{
+  AppCenter? center;
+  final local=<String,RecordMap>{},store=<String,RecordMap>{};
+  String tab='已安装',query='',status='';
+  bool busy=false;
+  bool get demo=>widget.preview;
+  @override
+  void initState(){
+    super.initState();
+    reload();
+  }
+  @override
+  void dispose(){center?.disposed=true;super.dispose();}
+  void report(String message){if(mounted)setState(()=>status=message);}
+  Future<void> reload([String message=''])async{
+    setState((){busy=true;status='读取应用中心…';});
+    try{
+      if(demo){
+        local['demo.photo']={'appName':'demo.photo','name':'示例相册','version':'1.0','status':'running'};
+        store['demo.photo']={'appName':'demo.photo','name':'示例相册','version':'1.1'};
+        store['demo.note']={'appName':'demo.note','name':'示例笔记','version':'2.0'};
+        status='模拟数据 · 不会访问或修改 NAS';
+        return;
+      }
+      center??=widget.client!.apps;
+      final installed=await center!.installed();
+      if(!mounted)return;
+      local..clear()..addEntries(installed.map((e)=>MapEntry(appId(e),e)));
+      store.clear();
+      final catalog=await center!.catalog();
+      store.addEntries(catalog.map((e)=>MapEntry(appId(e),e)));
+      status=message;
+    }catch(e){status='$message ${problem(e)}';}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+  String problem(Object e)=>e is CenterError?e.message:'连接或响应异常，请在飞牛桌面核对状态，勿重复提交';
+  Future<void> open([RecordMap? app])async{
+    if(demo){report('离线预览不打开外部页面');return;}
+    final base=widget.client!.base;
+    final uri=app==null?base:entry(base,app);
+    if(uri==null){report('没有可用的 HTTPS 入口，请通过飞牛桌面打开');return;}
+    if(!await launchWeb(uri,base)&&mounted){
+      await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+        title:const Text('在浏览器中打开'),content:SelectableText(uri.toString()),
+        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('关闭')),
+          TextButton(onPressed:()async{
+            try{await Clipboard.setData(ClipboardData(text:uri.toString()));}
+            catch(_){return;}
+            if(ctx.mounted)Navigator.pop(ctx);
+          },child:const Text('复制地址'))]));
+    }
+  }
+  Future<bool> ask(String title,String content,String action)async{
+    if(!mounted)return false;
+    return await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(
+      scrollable:true,title:Text(title),content:Text(content),actions:[
+        TextButton(autofocus:true,onPressed:()=>Navigator.pop(ctx,false),child:const Text('取消')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,true),child:Text(action))]))==true;
+  }
+  Future<void> start(RecordMap app)async{
+    if(!await ask('启动应用','${app['name']} · ${appId(app)}\n启动会占用 NAS 资源。','确认启动')||!mounted)return;
+    if(demo){report('离线预览，未提交启动任务');return;}
+    setState((){busy=true;status='正在启动…';});
+    try{
+      final body={'appName':appId(app)};
+      final check=await center!.call('start/check',body:body);
+      if(check is Map){
+        AppCenter.validate(check);
+        if(check['canStart']==false)throw const CenterError('请在飞牛桌面检查启动条件');
+      }
+      if(!mounted)return;
+      await center!.call('start/start',body:body);
+      for(int i=0;i<12;i++){
+        await Future<void>.delayed(const Duration(seconds:2));
+        if(!mounted)return;
+        final found=(await center!.installed()).where((r)=>appId(r)==appId(app)&&r['status']=='running');
+        if(found.isNotEmpty){local[appId(app)]=found.first;report('已启动，可点击打开');return;}
+      }
+      report('已提交启动请求，请稍后刷新确认');
+    }catch(e){report(problem(e));}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+  Future<void> change(RecordMap target,RecordMap? current)async{
+    final op=current==null?'安装':'升级';
+    final id=appId(target);
+    final original=current==null?null:volume(current);
+    final label="${target['name']??id} · $id\n${current==null?'':version(current)+' → '}${target['version']}";
+    if(demo){await ask('模拟$op', '$label\n离线体验不会提交任何任务。','知道了');return;}
+    int? selected=original;
+    int selectedKey=0;
+    final vol=await showDialog<int>(context:context,builder:(ctx)=>StatefulBuilder(builder:(ctx,update)=>AlertDialog(
+      scrollable:true,title:Text('准备$op'),content:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.start,children:[
+        Text('$label\n来源 ${target['source']??'应用中心'} · ${target['sourceID']??'未知'}'),
+        const SizedBox(height:12),
+        Text(current==null?'选择安装和数据卷号':original==null?'未返回原卷号，请核对并填写原安装卷号':'沿用原安装卷'),
+        TextFormField(key:ValueKey(selectedKey),initialValue:selected?.toString(),enabled:original==null,
+          keyboardType:TextInputType.number,inputFormatters:[FilteringTextInputFormatter.digitsOnly],
+          decoration:InputDecoration(prefixText:'vol',hintText:'例如 1',
+            suffixIcon:IconButton(icon:const Icon(Icons.keyboard_outlined),onPressed:original!=null?null:()async{
+              final v=await showDialog<String>(context:ctx,builder:(_)=>Keypad('卷号',secret:false,numeric:true,initial:selected?.toString()??''));
+              if(v!=null&&ctx.mounted)update((){selected=int.tryParse(v);selectedKey++;});
+            })),
+          onChanged:(v)=>update(()=>selected=int.tryParse(v))),
+
+        Text('目标卷 ${selected==null?'未选择':'vol$selected'}。确认后 NAS 将下载软件包，暂不$op。')
+      ]),actions:[
+        TextButton(autofocus:true,onPressed:()=>Navigator.pop(ctx),child:const Text('取消')),
+        FilledButton(onPressed:(selected??0)>0?()=>Navigator.pop(ctx,selected):null,child:const Text('下载并检查'))])));
+    if(!mounted||vol==null)return;
+    setState(()=>busy=true);
+    try{
+      final done=await center!.apply(target,current,vol,(info)=>ask('确认$op',
+        '$label\n${widget.client!.base.host} · ${info['installType']=='root'?'系统分区，数据卷':'卷'} vol$vol\n'
+        '${current==null?'安装后启动应用。':'升级可能中断服务，请先备份数据。'}\n请先在飞牛应用中心阅读适用许可。确认即表示你同意该软件许可。','同意并$op'),report);
+      if(!mounted)return;
+      if(done){tab='已安装';await reload('$op完成，已核实版本');}
+      else{report('已取消$op，安装包可能仍在 NAS 缓存中');}
+    }catch(e){report(problem(e));}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+  @override
+  Widget build(BuildContext context){
+    final apps=(tab=='已安装'?local:store).values.where((r){
+      final id=appId(r);
+      if(tab=='可升级'&&(!local.containsKey(id)||!newer('${r['version']}',version(local[id]!))))return false;
+      return "${r['name']} $id".toLowerCase().contains(query);
+    }).toList();
+    return Actions(actions:{
+      GizletButtonIntent:CallbackAction<GizletButtonIntent>(onInvoke:(i){
+        if(i.button!=GizletButton.b)return null;
+        if(!busy)Navigator.pop(context);
+        return true;
+      })
+    },child:PopScope(canPop:!busy,child:Scaffold(
+      appBar:AppBar(title:const Text('应用中心'),actions:[
+        TextButton(onPressed:demo?null:()=>open(),child:const Text('飞牛桌面')),
+        IconButton(tooltip:'刷新应用',onPressed:busy?null:()=>reload(),icon:const Icon(Icons.refresh))]),
+      body:SafeArea(child:Column(children:[
+        Padding(padding:const EdgeInsets.all(10),child:TextField(
+          decoration:const InputDecoration(isDense:true,hintText:'搜索应用名称或 ID',prefixIcon:Icon(Icons.search)),
+          onChanged:(v)=>setState(()=>query=v.trim().toLowerCase()))),
+        Wrap(spacing:8,children:[for(final name in ['已安装','应用商店','可升级'])
+          ChoiceChip(autofocus:name=='已安装',selected:tab==name,label:Text(name),
+            onSelected:busy?null:(_)=>setState(()=>tab=name))]),
+        if(busy)...[
+          const LinearProgressIndicator(),
+          TextButton(onPressed:()async{
+            if(await ask('停止等待','已经提交给 NAS 的任务可能继续运行。退出后请在飞牛桌面核对状态。','退出应用中心')&&context.mounted){
+              center?.disposed=true;
+              Navigator.pop(context);
+            }
+          },child:const Text('停止等待')),
+        ],
+        if(status.isNotEmpty)Padding(padding:const EdgeInsets.all(8),child:Text(status)),
+        if(!busy&&apps.isEmpty)const Text('暂无匹配应用'),
+        Expanded(child:ListView.builder(itemCount:apps.length,itemBuilder:(context,i){
+          final app=apps[i],id=appId(app),current=local[id],target=store[id];
+          final stopped=current?['status']=='nostart';
+          final upgrade=current!=null&&target!=null&&newer('${target['version']}',version(current));
+          return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text('${app['name']??id}',style:Theme.of(context).textTheme.titleMedium),
+            Text('$id · ${current==null?app['version']:version(current)}${upgrade?" → ${target['version']}":""}'),
+            Wrap(spacing:10,children:[
+              if(current!=null)OutlinedButton(onPressed:busy?null:()=>stopped?start(current):open(current),child:Text(stopped?'启动':'打开')),
+              if(target!=null&&(current==null||upgrade))
+                FilledButton(onPressed:busy?null:()=>change(target,current),child:Text(current==null?'安装':'升级')),
+            ])
+          ])));
+        }))
+      ]))
+    )));
+  }
+}
