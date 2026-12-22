@@ -32,3 +32,4 @@ Stable 0.7.0 ff7c872 run 51012430124 published. Windows 45 passed, Linux 44 + on
 0.8.0 file commands isolated in file_ops.dart. No delete request. NAS writes require individual confirmation. Direct upload compatibility pending.
 CI found mutation refresh blocked by write guard. Release guard before listing. Added local picker, loopback multipart and ETag tests.
 Fixed typed byte stream conversion in multipart fixture. Expanded preview QA to 3 sizes and both themes.
+Dev 51015435409 passed Windows (51 tests), Linux, ARM64 package and Store. Reviewed 640x480 dark folder interface. No live device actions. See README for limitations.

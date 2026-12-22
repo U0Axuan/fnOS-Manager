@@ -18,4 +18,5 @@
 - [ ] Check v0.6.0 on physical handheld with directional controls and live NAS.
 - [ ] Verify documented fnOS firmware management API before enabling native submission.
 - [x] Test card first open, consent and missing browser, QR and native app information on synthetic data.
-- [ ] v0.8.0 confirmed file management, local preview and transfer queue. Validate with fixtures and CI.
+- [x] v0.8.0 confirmed file management, local preview and transfer queue. Validate with fixtures and CI.
+- [ ] Validate uploads, directory refresh, reversible moves, range support and handheld controls on authorized test hardware. PDF rendering pending.
