@@ -1,3 +1,4 @@
+import 'maintenance.dart';
 import 'ui.dart';
 import 'keypad.dart';
 import 'package:flutter/material.dart';
@@ -5,7 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:gizlet_device_input/gizlet_device_input.dart';
 import 'client.dart';
 import 'center.dart';
-import 'launch.dart';
+
 
 class AppsPage extends StatefulWidget{
   const AppsPage({super.key,required this.client,required this.preview});
@@ -51,20 +52,12 @@ class _AppsPageState extends State<AppsPage>{
   }
   String problem(Object e)=>e is CenterError?e.message:'连接或响应异常，请在飞牛桌面核对状态，勿重复提交';
   Future<void> open([RecordMap? app])async{
-    if(demo){report('离线预览不打开外部页面');return;}
-    final base=widget.client!.base;
+    final base=demo?Uri.https('nas.invalid',''):widget.client!.base;
     final uri=app==null?base:entry(base,app);
-    if(uri==null){report('没有可用的 HTTPS 入口，请通过飞牛桌面打开');return;}
-    if(!await launchWeb(uri,base)&&mounted){
-      await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
-        title:const Text('在浏览器中打开'),content:SelectableText(uri.toString()),
-        actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('关闭')),
-          TextButton(onPressed:()async{
-            try{await Clipboard.setData(ClipboardData(text:uri.toString()));}
-            catch(_){return;}
-            if(ctx.mounted)Navigator.pop(ctx);
-          },child:const Text('复制地址'))]));
-    }
+    await webChoice(context,base,uri??base,
+      app==null?'飞牛桌面':'${app['name']??appId(app)}',
+      demo:demo,missing:uri==null,
+      details:app==null?null:'${appId(app)} · ${version(app)} · ${app['status']=='running'?'运行中':'已安装'}');
   }
   Future<bool> ask(String title,String content,String action)async{
     if(!mounted)return false;
@@ -149,7 +142,7 @@ class _AppsPageState extends State<AppsPage>{
       })
     },child:PopScope(canPop:!busy,child:Scaffold(
       appBar:AppBar(title:const Text('应用中心'),actions:[
-        TextButton(onPressed:demo?null:()=>open(),child:const Text('飞牛桌面')),
+        TextButton(onPressed:busy?null:()=>open(),child:const Text('飞牛桌面')),
         IconButton(tooltip:'刷新应用',onPressed:busy?null:()=>reload(),icon:const Icon(Icons.refresh))]),
       body:Frame(Column(children:[
         const SizedBox(height:10),

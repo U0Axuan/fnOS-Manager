@@ -15,3 +15,5 @@
 - [x] App Center UI, HTTPS launch, confirmed install/update and task checks.
 - [ ] Verify session, application entry shapes and opt-in test package lifecycle on fnOS 1.2.1202.
 - [x] Responsive sign-in, fixed tabs, light/dark themes, shared search, keyboard and preview tests.
+- [ ] Check v0.6.0 on physical handheld with directional controls and live NAS.
+- [ ] Verify documented fnOS firmware management API before enabling native submission.

@@ -1,3 +1,4 @@
+import 'maintenance.dart';
 import 'ui.dart';
 import 'apps.dart';
 import 'files.dart';
@@ -215,6 +216,12 @@ class _HomeState extends State<Home>{
  ]),actions:[
  if(Platform.isWindows && !second && !busy)IconButton(tooltip:'更新频道',icon:const Icon(Icons.system_update_alt),
    onPressed:()=>showDialog<void>(context:context,builder:(_)=>Updates(profiles))),
+ if(online)IconButton(tooltip:'系统升级',icon:const Icon(Icons.system_security_update_good),
+   onPressed:busy?null:()async{
+     timer?.cancel();
+     await showDialog<void>(context:context,builder:(_)=>Maintenance(client));
+     if(mounted&&online)schedule();
+   }),
  if(online)TextButton.icon(label:const Text('应用'),icon:const Icon(Icons.apps_rounded),
    onPressed:busy?null:()async{
      timer?.cancel();
@@ -272,7 +279,7 @@ class _HomeState extends State<Home>{
            if(split)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
              Expanded(flex:6,child:inputs),const SizedBox(width:20),Expanded(flex:5,child:actions)])
            else ...[inputs,actions],
-           Text('0.6.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
+           Text('0.7.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
          ]))))));
  });
 
@@ -327,9 +334,16 @@ class MetricCard extends StatelessWidget {
       margin: EdgeInsets.zero,
       clipBehavior: Clip.antiAlias,
 
-      child: ExpansionTile(
-        shape: const Border(),collapsedShape:const Border(),
-        tilePadding:const EdgeInsets.symmetric(horizontal:14,vertical:6),
+      child: ListTile(
+        trailing:const Icon(Icons.chevron_right),
+        onTap:()=>showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+          scrollable:true,title:Text(name),
+          content:SizedBox(width:480,child:SelectableText(value,style:Theme.of(ctx).textTheme.bodyMedium?.copyWith(height:1.7))),
+          actions:[
+            if(detail!=null)TextButton(onPressed:(){Navigator.pop(ctx);copy(context);},child:const Text('复制全部')),
+            FilledButton(autofocus:true,onPressed:()=>Navigator.pop(ctx),child:const Text('关闭')),
+          ])),
+        contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:6),
         title:Row(children:[
           Icon(const {'CPU':Icons.memory,'内存':Icons.developer_board,'网络':Icons.lan_outlined,
           '空间容量':Icons.pie_chart_outline,'运行时间':Icons.schedule,'GPU':Icons.monitor,
@@ -347,12 +361,6 @@ class MetricCard extends StatelessWidget {
           if(reading?.fraction!=null) Padding(padding:const EdgeInsets.symmetric(vertical:6),
             child:LinearProgressIndicator(value:reading!.fraction,minHeight:6)),
         ]),
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Align(alignment: Alignment.centerLeft, child: SelectableText(value,style:Theme.of(context).textTheme.bodyMedium?.copyWith(height:1.7))),
-          ),
-        ],
       ),
     );
   }

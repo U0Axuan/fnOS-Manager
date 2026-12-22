@@ -1,6 +1,6 @@
 id = "io.github.u0axuan.fnosmanager"
 name = "fnOS Manager"
-version = "0.6.0"
+version = "0.7.0"
 kind = "app"
 runtime = 1
 category = "app"

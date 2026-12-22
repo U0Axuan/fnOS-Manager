@@ -54,6 +54,14 @@ void main(){
         await snapshot('login');
         await tap('离线体验 · 无需账号');
         await snapshot('dashboard');
+        await tap('CPU');
+        expect(find.text('复制全部'),findsOneWidget);
+        await tap('关闭');
+        await t.tap(find.byTooltip('系统升级'));await t.pumpAndSettle();
+        await tap('升级入口');
+        await tap('二维码');
+        await tap('取消');
+        await tap('关闭');
         await tap('文件');
         await snapshot('files');
         await t.enterText(find.byType(TextField),'zzzz');
