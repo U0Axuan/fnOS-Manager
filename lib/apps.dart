@@ -1,3 +1,4 @@
+import 'ui.dart';
 import 'keypad.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -150,10 +151,10 @@ class _AppsPageState extends State<AppsPage>{
       appBar:AppBar(title:const Text('应用中心'),actions:[
         TextButton(onPressed:demo?null:()=>open(),child:const Text('飞牛桌面')),
         IconButton(tooltip:'刷新应用',onPressed:busy?null:()=>reload(),icon:const Icon(Icons.refresh))]),
-      body:SafeArea(child:Column(children:[
-        Padding(padding:const EdgeInsets.all(10),child:TextField(
-          decoration:const InputDecoration(isDense:true,hintText:'搜索应用名称或 ID',prefixIcon:Icon(Icons.search)),
-          onChanged:(v)=>setState(()=>query=v.trim().toLowerCase()))),
+      body:Frame(Column(children:[
+        const SizedBox(height:10),
+        FilterBox('搜索应用名称或 ID',(v)=>setState(()=>query=v)),
+        const SizedBox(height:6),
         Wrap(spacing:8,children:[for(final name in ['已安装','应用商店','可升级'])
           ChoiceChip(autofocus:name=='已安装',selected:tab==name,label:Text(name),
             onSelected:busy?null:(_)=>setState(()=>tab=name))]),
@@ -166,21 +167,29 @@ class _AppsPageState extends State<AppsPage>{
             }
           },child:const Text('停止等待')),
         ],
-        if(status.isNotEmpty)Padding(padding:const EdgeInsets.all(8),child:Text(status)),
-        if(!busy&&apps.isEmpty)const Text('暂无匹配应用'),
-        Expanded(child:ListView.builder(itemCount:apps.length,itemBuilder:(context,i){
+        Notice(status,error:!busy&&!demo&&!status.contains('完成')&&!status.startsWith('已')),
+        if(!busy&&apps.isEmpty)Notice(query.isNotEmpty?'暂无匹配应用，请更换关键词':tab=='可升级'?'当前列表没有可升级的数字版本':'列表为空，请刷新或检查账号权限'),
+        Expanded(child:ListView.builder(key:ValueKey('$tab/$query'),itemCount:apps.length,itemBuilder:(context,i){
           final app=apps[i],id=appId(app),current=local[id],target=store[id];
           final stopped=current?['status']=='nostart';
           final upgrade=current!=null&&target!=null&&newer('${target['version']}',version(current));
-          return Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+          final meta=Row(children:[
+            Mark(current==null?Icons.widgets_outlined:stopped?Icons.pause_circle_outline:Icons.apps_rounded),
+            const SizedBox(width:12),Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
             Text('${app['name']??id}',style:Theme.of(context).textTheme.titleMedium),
             Text('$id · ${current==null?app['version']:version(current)}${upgrade?" → ${target['version']}":""}'),
-            Wrap(spacing:10,children:[
+            if(current!=null)Text(stopped?'已停止':current['status']=='running'?'运行中':'已安装',style:Theme.of(context).textTheme.bodySmall)
+          ]))]);
+          final buttons=Wrap(spacing:8,runSpacing:6,children:[
               if(current!=null)OutlinedButton(onPressed:busy?null:()=>stopped?start(current):open(current),child:Text(stopped?'启动':'打开')),
               if(target!=null&&(current==null||upgrade))
                 FilledButton(onPressed:busy?null:()=>change(target,current),child:Text(current==null?'安装':'升级')),
-            ])
-          ])));
+            ]);
+          return Card(margin:const EdgeInsets.only(bottom:8),child:Padding(
+            padding:const EdgeInsets.all(14),child:LayoutBuilder(builder:(context,box)=>
+              box.maxWidth>=520&&MediaQuery.textScalerOf(context).scale(14)<18
+                ? Row(children:[Expanded(child:meta),const SizedBox(width:12),buttons])
+                : Column(crossAxisAlignment:CrossAxisAlignment.start,children:[meta,const SizedBox(height:8),buttons]))));
         }))
       ]))
     )));

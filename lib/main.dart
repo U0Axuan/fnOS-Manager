@@ -1,3 +1,4 @@
+import 'ui.dart';
 import 'apps.dart';
 import 'files.dart';
 import 'dart:async';
@@ -14,8 +15,7 @@ import 'profile.dart';
 
 void main()=>runApp(MaterialApp(
  debugShowCheckedModeBanner:false,
- theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xff355ed5)),scaffoldBackgroundColor:const Color(0xfff1f4fa),
- inputDecorationTheme:const InputDecorationTheme(border:OutlineInputBorder())),
+ title:'fnOS Manager',theme:managerTheme(Brightness.light),darkTheme:managerTheme(Brightness.dark),
  home:Platform.isLinux?const GizletInputScope(child:Home()):const Home()));
 
 String summary(dynamic v,[int depth=0]){
@@ -188,13 +188,15 @@ class _HomeState extends State<Home>{
        try{hint='连接至 ${origin(input.text)}';}
        catch(_){hint='地址无效，请检查协议和路径';}
      }
-     return Padding(padding:const EdgeInsets.only(bottom:12),child:Text(hint));
+     return Padding(padding:const EdgeInsets.only(bottom:12),child:Text(hint,style:Theme.of(context).textTheme.bodySmall));
    });
  Widget field(TextEditingController t,String label,{bool hidden=false})=>Padding(
    padding:const EdgeInsets.only(bottom:14),child:TextField(controller:t,enabled:!busy,obscureText:hidden,
    onChanged:t==address||t==user?(_)=>password.clear():null,
-   autocorrect:false,enableSuggestions:false,autofocus:t==otp,textInputAction:t==password||t==otp?TextInputAction.done:TextInputAction.next,
-   onSubmitted:t==password||t==otp?(_)=>submit():null,decoration:InputDecoration(labelText:label,suffixIcon:IconButton(
+   autocorrect:false,enableSuggestions:false,autofocus:!Platform.isLinux&&(t==otp||t==address),textInputAction:t==password||t==otp?TextInputAction.done:TextInputAction.next,
+   onSubmitted:t==password||t==otp?(_)=>submit():null,decoration:InputDecoration(labelText:label,
+   prefixIcon:Icon(t==address?Icons.dns_outlined:t==user?Icons.person_outline:t==otp?Icons.pin_outlined:Icons.lock_outline),
+   suffixIcon:IconButton(
       autofocus:Platform.isLinux && (t==address||t==otp),
       tooltip:'输入$label',icon:const Icon(Icons.keyboard_outlined),
       onPressed:busy?null:()=>keypad(t,label,hidden)))));
@@ -206,16 +208,20 @@ class _HomeState extends State<Home>{
      return null;
    })
  },child:Scaffold(
- appBar:AppBar(title:Text(demo?'离线预览':'fnOS Manager'),actions:[
+ appBar:AppBar(automaticallyImplyLeading:false,titleSpacing:12,
+ title:Row(children:[
+   const Icon(Icons.dns_rounded,size:24),const SizedBox(width:9),
+   Expanded(child:Text(demo?'离线预览':'fnOS Manager',maxLines:1,overflow:TextOverflow.ellipsis)),
+ ]),actions:[
  if(Platform.isWindows && !second && !busy)IconButton(tooltip:'更新频道',icon:const Icon(Icons.system_update_alt),
    onPressed:()=>showDialog<void>(context:context,builder:(_)=>Updates(profiles))),
- if(online)TextButton.icon(icon:const Icon(Icons.apps),label:const Text('应用'),
+ if(online)TextButton.icon(label:const Text('应用'),icon:const Icon(Icons.apps_rounded),
    onPressed:busy?null:()async{
      timer?.cancel();
      await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>AppsPage(client:client,preview:demo)));
      if(mounted&&online)schedule();
    }),
- if(online)TextButton.icon(icon:const Icon(Icons.folder_outlined),label:const Text('文件'),
+ if(online)TextButton.icon(label:const Text('文件'),icon:const Icon(Icons.folder_outlined),
    onPressed:busy?null:()async{
      timer?.cancel();
      await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>FilesPage(client:client,preview:demo)));
@@ -226,38 +232,73 @@ class _HomeState extends State<Home>{
  itemBuilder:(_)=>[for(final i in [0,15,30,60])PopupMenuItem(value:i,child:Text(i==0?'仅手动':'每 $i 秒'))]),
  if(online&&!demo)IconButton(tooltip:'刷新',onPressed:busy?null:refresh,icon:const Icon(Icons.refresh)),
  if(online||second||busy)TextButton(onPressed:leave,child:Text(demo?'退出预览':online?'断开连接':'取消'))]),
- body:SafeArea(child:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:
- ConstrainedBox(constraints:BoxConstraints(maxWidth:online?940:440),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
- if(busy)const LinearProgressIndicator(),
- if(!online)Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
- Text(second?'两步验证':'连接飞牛 NAS',style:Theme.of(context).textTheme.headlineSmall),
- const SizedBox(height:8),
- Text(second?'正在登录 ${address.text}':'0.5.0 · 非官方客户端',style:Theme.of(context).textTheme.bodySmall),
- const SizedBox(height:18),
- if(!second)...[field(address,'HTTPS 地址、FN Connect 链接或设备 ID'),destination(),field(user,'用户名'),field(password,'密码',hidden:true),
- CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('记住设备和用户名'),value:remember,onChanged:busy?null:(v)=>setState((){remember=v==true;if(!remember)savePassword=false;})),
- if(Platform.isWindows)CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('记住密码（当前 Windows 用户加密）'),value:savePassword,onChanged:busy||!remember?null:(v)=>setState(()=>savePassword=v==true)),
- if(stored)TextButton(onPressed:busy?null:forget,child:const Text('清除本机登录信息')),
- const Text('登录成功后更新保存设置，不保存动态验证码。',style:TextStyle(fontSize:12)),
- const SizedBox(height:12)]
- else field(otp,'六位验证码',hidden:true),
- FilledButton(onPressed:busy?null:submit,child:Text(second?'验证':'登录')),
- if(!second)TextButton(onPressed:busy?null:preview,child:const Text('离线体验 · 无需账号')),
- ]))),
- if(warning.isNotEmpty)Text(warning),
- Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Text(
-   online&&!demo?'$status · ${interval==0?'仅手动':'每 $interval 秒'}':status)),
- if(online)...[
-   if(failures.isNotEmpty) Text('暂时不可用 · ${failures.join('、')}',style:TextStyle(color:Theme.of(context).colorScheme.error)),
-   Wrap(spacing:8,children:[for(final g in groups.keys)ChoiceChip(
-     autofocus:g=='概览',label:Text(g),selected:group==g,onSelected:(_)=>setState(()=>group=g))]),
-   const SizedBox(height:12),
- ],
- if(online) LayoutBuilder(builder:(context,bounds)=>Wrap(spacing:12,runSpacing:12,children:[
- for(final k in groups[group]!)SizedBox(key:ValueKey(k),width:bounds.maxWidth>=560?(bounds.maxWidth-12)/2:bounds.maxWidth,
- child:MetricCard(k,data[k],reading:readings[k])) ])),
- if(online)const Padding(padding:EdgeInsets.only(top:16),child:Text('网络和磁盘读写显示设备原始采样值。复制详情可能包含设备信息。')),
- ])))))));
+ body:Frame(online?dashboard():loginPanel()),
+ ));
+ }
+
+ Widget loginPanel()=>LayoutBuilder(builder:(context,box){
+   final theme=Theme.of(context);
+   final split=!second&&box.maxWidth>=600&&box.maxHeight<600;
+   final inputs=Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+     if(second)field(otp,'六位验证码',hidden:true)
+     else ...[field(address,'HTTPS 地址或设备 ID'),destination(),field(user,'用户名'),field(password,'密码',hidden:true)],
+   ]);
+   final actions=Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+     if(!second)...[
+       CheckboxListTile(controlAffinity:ListTileControlAffinity.leading,contentPadding:EdgeInsets.zero,
+         title:const Text('记住设备和用户名'),value:remember,onChanged:busy?null:(v)=>setState((){remember=v==true;if(!remember)savePassword=false;})),
+       if(Platform.isWindows)CheckboxListTile(controlAffinity:ListTileControlAffinity.leading,contentPadding:EdgeInsets.zero,
+         title:const Text('记住密码'),subtitle:const Text('仅当前 Windows 用户可解密'),value:savePassword,
+         onChanged:busy||!remember?null:(v)=>setState(()=>savePassword=v==true)),
+       if(stored)TextButton(onPressed:busy?null:forget,child:const Text('清除本机登录信息')),
+     ],
+     const SizedBox(height:8),
+     FilledButton(onPressed:busy?null:submit,child:Text(second?'验证':'登录')),
+     if(!second)TextButton(onPressed:busy?null:preview,child:const Text('离线体验 · 无需账号')),
+   ]);
+   return Center(child:SingleChildScrollView(padding:const EdgeInsets.symmetric(vertical:12),
+     child:ConstrainedBox(constraints:BoxConstraints(maxWidth:split?820:470),
+       child:Card(child:Padding(padding:EdgeInsets.all(split?16:24),child:Column(
+         mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+           Row(children:[Mark(second?Icons.verified_user_outlined:Icons.storage_rounded),const SizedBox(width:12),
+             Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+               Text(second?'两步验证':'连接飞牛 NAS',style:theme.textTheme.titleLarge),
+               Text(second?'正在登录 ${address.text}':'支持 FN Connect 短链接和 HTTPS 地址',style:theme.textTheme.bodySmall),
+             ])),
+           ]),
+           if(busy)const LinearProgressIndicator(),
+           Notice(warning,error:true),
+           Notice(status,error:!busy&&!second&&!status.startsWith('已清除')),
+           const SizedBox(height:18),
+           if(split)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
+             Expanded(flex:6,child:inputs),const SizedBox(width:20),Expanded(flex:5,child:actions)])
+           else ...[inputs,actions],
+           Text('0.6.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
+         ]))))));
+ });
+
+ Widget dashboard()=>Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+   const SizedBox(height:8),
+   Wrap(spacing:8,crossAxisAlignment:WrapCrossAlignment.center,children:[
+     for(final g in groups.keys)ChoiceChip(
+       autofocus:g=='概览',label:Text(g),selected:group==g,onSelected:(_)=>setState(()=>group=g)),
+     Text(!demo?'$status · ${interval==0?'仅手动':'每 $interval 秒'}':status,style:Theme.of(context).textTheme.bodySmall),
+   ]),
+   SizedBox(height:4,child:busy?const LinearProgressIndicator():null),
+   Expanded(child:SingleChildScrollView(key:PageStorageKey(group),padding:const EdgeInsets.symmetric(vertical:8),
+     child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+       Notice(warning,error:true),
+       if(failures.isNotEmpty)Notice('暂时不可用 · ${failures.join('、')}',error:true),
+       LayoutBuilder(builder:(context,bounds){
+         final width=bounds.maxWidth;
+         final cols=width>=1000?3:width>=570?2:1;
+         return Wrap(spacing:12,runSpacing:12,children:[
+           for(final k in groups[group]!)SizedBox(key:ValueKey(k),width:(width-12*(cols-1))/cols,
+             child:MetricCard(k,data[k],reading:readings[k]))]);
+       }),
+       const Notice('网络和磁盘读写为原始采样值。分享前请移除设备信息。'),
+     ]))),
+ ]);
 }
 
 class MetricCard extends StatelessWidget {
@@ -285,23 +326,32 @@ class MetricCard extends StatelessWidget {
     final value = detail ?? '等待读取';
     return Card(
       margin: EdgeInsets.zero,
-      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+
       child: ExpansionTile(
-        title: Text(name),
-        leading: IconButton(
+        shape: const Border(),collapsedShape:const Border(),
+        tilePadding:const EdgeInsets.symmetric(horizontal:14,vertical:6),
+        title:Row(children:[
+          Icon(const {'CPU':Icons.memory,'内存':Icons.developer_board,'网络':Icons.lan_outlined,
+          '空间容量':Icons.pie_chart_outline,'运行时间':Icons.schedule,'GPU':Icons.monitor,
+          '磁盘读写':Icons.swap_vert,'系统版本':Icons.info_outline,'主机':Icons.dns_outlined}[name]??Icons.storage,
+          size:19,color:Theme.of(context).colorScheme.primary),
+          const SizedBox(width:8),Expanded(child:Text(name,style:Theme.of(context).textTheme.titleMedium)),
+          IconButton(
           tooltip: '复制$name',
           onPressed: detail == null ? null : () => copy(context),
           icon: const Icon(Icons.copy_outlined, size: 20),
-        ),
+        )]),
         subtitle: Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          SelectableText(reading?.text ?? value.split('\n').first),
+          SelectableText(reading?.text ?? value.split('\n').first,style:Theme.of(context).textTheme.bodyMedium?.copyWith(
+            fontWeight:FontWeight.w500,height:1.5)),const SizedBox(height:6),
           if(reading?.fraction!=null) Padding(padding:const EdgeInsets.symmetric(vertical:6),
             child:LinearProgressIndicator(value:reading!.fraction,minHeight:6)),
         ]),
         children: [
           Padding(
             padding: const EdgeInsets.all(16),
-            child: Align(alignment: Alignment.centerLeft, child: SelectableText(value)),
+            child: Align(alignment: Alignment.centerLeft, child: SelectableText(value,style:Theme.of(context).textTheme.bodyMedium?.copyWith(height:1.7))),
           ),
         ],
       ),

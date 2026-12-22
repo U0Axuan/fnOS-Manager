@@ -1,4 +1,4 @@
-# fnOS Manager 0.5
+# fnOS Manager 0.6
 
 非官方客户端，面向 fnOS 1.2.1202。先点「离线体验」浏览模拟设备，或使用低权限账号连接自己的 NAS。支持设备 ID、FN Connect 短链接和证书有效的 HTTPS 地址。输入密码前请核对设备。
 

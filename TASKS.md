@@ -14,3 +14,4 @@
 - [x] Enable gated Stable release after tested Dev downloads.
 - [x] App Center UI, HTTPS launch, confirmed install/update and task checks.
 - [ ] Verify session, application entry shapes and opt-in test package lifecycle on fnOS 1.2.1202.
+- [x] Responsive sign-in, fixed tabs, light/dark themes, shared search, keyboard and preview tests.

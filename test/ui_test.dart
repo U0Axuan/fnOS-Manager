@@ -1,0 +1,73 @@
+import 'dart:io';
+import 'dart:ui' as ui;
+import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:fnos_manager/ui.dart';
+import 'package:fnos_manager/main.dart';
+import 'package:fnos_manager/profile.dart';
+
+void main(){
+  final captures=Platform.environment['FN_CAPTURE']=='1'&&Platform.isWindows;
+  setUpAll(()async{
+    if(captures){
+      final font=File(r'C:\Windows\Fonts\msyh.ttc');
+      if(font.existsSync()){
+        final loader=FontLoader('Microsoft YaHei UI')..addFont(Future.value(ByteData.sublistView(font.readAsBytesSync())));
+        await loader.load();
+      }
+    }
+  });
+  for(final size in const [Size(640,480),Size(720,720),Size(1024,768)]){
+    for(final dark in [false,true]){
+      testWidgets('login, files and apps ${size.width} dark=$dark',(t)async{
+        final dir=Directory.systemTemp.createTempSync();
+        addTearDown(()=>dir.deleteSync(recursive:true));
+        await t.binding.setSurfaceSize(size);
+        addTearDown(()=>t.binding.setSurfaceSize(null));
+        final key=GlobalKey();
+        final theme=managerTheme(dark?Brightness.dark:Brightness.light);
+        await t.pumpWidget(RepaintBoundary(key:key,child:MaterialApp(
+          theme:theme.copyWith(textTheme:theme.textTheme.apply(fontFamily:'Microsoft YaHei UI')),
+          debugShowCheckedModeBanner:false,home:Home(profileStore:Profiles(dir)))));
+        await t.pumpAndSettle();
+        Future<void> snapshot(String page)async{
+          expect(t.takeException(),isNull);
+          if(!captures||size.width==720)return;
+          await t.runAsync(()async{
+            final box=key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+            final image=await box.toImage();
+            final png=await image.toByteData(format:ui.ImageByteFormat.png);
+            final folder=Directory('build/ui')..createSync(recursive:true);
+            File('${folder.path}/${size.width.toInt()}-${dark?"dark":"light"}-$page.png').writeAsBytesSync(png!.buffer.asUint8List());
+            image.dispose();
+          });
+        }
+        Future<void> tap(String name)async{
+          final f=find.text(name);
+          await t.ensureVisible(f);await t.pumpAndSettle();
+          await t.tap(f);await t.pumpAndSettle();
+        }
+        await snapshot('login');
+        await tap('离线体验 · 无需账号');
+        await snapshot('dashboard');
+        await tap('文件');
+        await snapshot('files');
+        await t.enterText(find.byType(TextField),'zzzz');
+        await t.pumpAndSettle();
+        expect(find.text('没有匹配的文件，请更换关键词'),findsOneWidget);
+        await t.tap(find.byTooltip('清空搜索'));
+        await t.pumpAndSettle();
+        expect(find.text('示例目录'),findsOneWidget);
+        await t.pageBack();await t.pumpAndSettle();
+        await tap('应用');
+        await tap('应用商店');
+        await snapshot('apps');
+        await t.pageBack();await t.pumpAndSettle();
+        await tap('退出预览');
+        expect(find.text('连接飞牛 NAS'),findsOneWidget);
+      });
+    }
+  }
+}

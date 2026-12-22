@@ -1,3 +1,4 @@
+import 'ui.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -20,7 +21,7 @@ class _FilesPageState extends State<FilesPage>{
   final sample=utf8.encode('fnOS Manager · offline example\n');
   List<NasItem> items=[];
   bool loading=false;
-  String notice='';
+  String notice='',query='';
   Transfer? task;
   int received=0;
   int? total;
@@ -49,6 +50,7 @@ class _FilesPageState extends State<FilesPage>{
         await widget.client!.folder(next.isEmpty?null:next.last.path);
       if(!mounted)return;
       trail..clear()..addAll(next);
+      if(items.isNotEmpty&&list!=items)query='';
       items=list;
     }catch(e){notice=error(e);}
     finally{if(mounted)setState(()=>loading=false);}
@@ -67,8 +69,8 @@ class _FilesPageState extends State<FilesPage>{
           decoration:const InputDecoration(labelText:'保存文件夹（绝对路径）')),
         const SizedBox(height:10),const Text('同名文件自动编号，离开文件页将取消下载。')
       ]),
-      actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('取消')),
-        FilledButton(autofocus:true,onPressed:()=>Navigator.pop(ctx,path.trim()),child:const Text('保存'))]));
+      actions:[TextButton(autofocus:true,onPressed:()=>Navigator.pop(ctx),child:const Text('取消')),
+        FilledButton(onPressed:()=>Navigator.pop(ctx,path.trim()),child:const Text('保存'))]));
     if(!mounted||selected==null||locked)return;
     if(selected.isEmpty||!Directory(selected).isAbsolute||
         (Platform.isWindows&&!RegExp(r'^[a-zA-Z]:[\\/]').hasMatch(selected))){
@@ -91,7 +93,9 @@ class _FilesPageState extends State<FilesPage>{
     finally{if(mounted)setState(()=>task=null);}
   }
   @override
-  Widget build(BuildContext context)=>Actions(actions:{
+  Widget build(BuildContext context){
+    final filtered=items.where((x)=>x.name.toLowerCase().contains(query)).toList();
+    return Actions(actions:{
     GizletButtonIntent:CallbackAction<GizletButtonIntent>(onInvoke:(i){
       if(i.button!=GizletButton.b)return null;
       if(task!=null){task!.cancel();}else if(trail.isEmpty){Navigator.pop(context);}else{up();}
@@ -100,28 +104,34 @@ class _FilesPageState extends State<FilesPage>{
   },child:Scaffold(
     appBar:AppBar(title:Text(widget.preview?'文件 · 离线预览':'我的文件'),actions:[
       IconButton(tooltip:'刷新目录',onPressed:locked?null:()=>load([...trail]),icon:const Icon(Icons.refresh))]),
-    body:SafeArea(child:Column(children:[
+    body:Frame(Column(children:[
+      const SizedBox(height:10),
+      KeyedSubtree(key:ObjectKey(items),child:FilterBox('搜索当前目录',(v)=>setState(()=>query=v))),
       ListTile(leading:IconButton(tooltip:'上一级',onPressed:locked||trail.isEmpty?null:up,icon:const Icon(Icons.arrow_upward)),
         title:Text(['我的文件',...trail.map((x)=>x.name)].join(' / '),maxLines:2,overflow:TextOverflow.ellipsis),
-        trailing:Text('${items.length} 项')),
+        trailing:Text('${filtered.length} 项')),
       if(loading)const LinearProgressIndicator(),
-      if(notice.isNotEmpty)Padding(padding:const EdgeInsets.all(8),child:SelectableText(notice)),
+      if(notice.isNotEmpty)ConstrainedBox(constraints:BoxConstraints(maxHeight:MediaQuery.sizeOf(context).height*.18),
+        child:SingleChildScrollView(child:Notice(notice,selectable:true,error:!notice.startsWith('已')))),
       if(task!=null)ListTile(title:Text(target,maxLines:1,overflow:TextOverflow.ellipsis),
         subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
           Text('${capacity(received)} / ${total==null?'未知':capacity(total!)}'),
           LinearProgressIndicator(value:(total??0)>0?received/total!:null)]),
         trailing:TextButton(onPressed:task!.cancel,child:const Text('取消下载'))),
-      if(!loading&&items.isEmpty&&notice.isEmpty)const Text('此目录为空'),
-      Expanded(child:ListView.builder(key:ValueKey(trail.isEmpty?'':trail.last.path),
-        itemCount:items.length,itemBuilder:(context,i){
-          final f=items[i];
+      if(!loading&&filtered.isEmpty&&notice.isEmpty)Notice(query.isEmpty?'此目录为空':'没有匹配的文件，请更换关键词'),
+      Expanded(child:Card(clipBehavior:Clip.antiAlias,child:ListView.separated(
+        separatorBuilder:(_,index)=>const Divider(height:1,indent:66),
+        key:ValueKey('${trail.isEmpty?'':trail.last.path}/$query'),
+        itemCount:filtered.length,itemBuilder:(context,i){
+          final f=filtered[i];
           return ListTile(autofocus:i==0,enabled:!locked&&f.path.isNotEmpty,
-            leading:Icon(f.folder?Icons.folder:Icons.insert_drive_file_outlined,color:const Color(0xff355ed5)),
+            leading:Mark(f.folder?Icons.folder:Icons.insert_drive_file_outlined),
             title:Text(f.name,maxLines:2,overflow:TextOverflow.ellipsis),
             subtitle:Text(f.path.isEmpty?'路径信息不完整':f.folder?'文件夹':f.size==null?'大小未知':capacity(f.size!)),
             trailing:Icon(f.folder?Icons.chevron_right:Icons.download_outlined),
             onTap:locked||f.path.isEmpty?null:(){if(f.folder){load([...trail,f]);}else{download(f);}});
-        }))
+        })))
     ]))
   ));
+  }
 }

@@ -1,5 +1,5 @@
 # fnOS Manager
-Independent client for fnOS owners on Windows and Gizlet ARM64. Version 0.5.0 covers HTTPS device profiles, WSS login with optional TOTP, system, network and storage monitoring. Confirmed application operations can change NAS state. Use the final HTTPS origin of your own NAS. The web target is deferred until cross-origin NAS access can be verified.
+Independent client for fnOS owners on Windows and Gizlet ARM64. Version 0.6.0 covers HTTPS device profiles, WSS login with optional TOTP, system, network and storage monitoring. Confirmed application operations can change NAS state. Use the final HTTPS origin of your own NAS. The web target is deferred until cross-origin NAS access can be verified.
 
 Flutter 3.47.0, flutter_gizlet 0.4.1. On Windows install Visual Studio Desktop C++ tools and Flutter. Run flutter create --platforms=windows --no-pub . then flutter pub get and flutter run -d windows. Use scripts/dev.sh test, run, build or package from Bash. Keyboard Tab/Enter, mouse and handheld D-pad/A/B are target inputs. See the beta notes below.
 
@@ -39,3 +39,9 @@ Gizlet 通过启动器选择更新频道。Windows 便携版需自行下载目�
 4. 仅在任务成功且已安装版本匹配时报告完成。停止等待或断线不会撤销已提交任务，重试前先到飞牛桌面检查。
 
 当前采用社区互操作资料 Blue-Mink/moo、upchr/meow 和 fnOS 应用中心接口参考。未在 fnOS 1.2.1202 上验证写入操作。测试只使用模拟应用与任务。
+
+## 0.6 界面与操作
+
+首次启动时，Windows 聚焦设备地址，掌机优先聚焦屏幕键盘按钮。方向键移动，A 选择，B 返回，屏幕键盘 X 退格。使用 Tab、Enter 和鼠标也可操作。系统明暗模式决定配色。登录后从顶栏进入文件或应用，监控页顶部固定概览、硬件、存储分组。
+
+进入离线体验 → 文件 → 示例目录 → 示例文件 → 保存。搜索仅过滤当前目录，清空搜索可恢复列表。离线示例由本机生成。真实数据来自当前 NAS 账号，查看文件需要读取权限。下载会写入本机，安装升级另需 NAS 管理权限和确认。应用查询失败时可刷新或打开飞牛桌面。退出后不保存搜索和监控数据，登录信息与更新频道按本机设置保留。

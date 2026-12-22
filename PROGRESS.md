@@ -20,3 +20,5 @@ Added support for intermediary doing frames, alternate vid and an isolated loopb
 Dev.10 passed Windows, ARM64 and Store indexing in run 50992465361. Stable releases use an exact Release vX.Y.Z commit title after all Dev jobs pass. Test hardware validation remains open.
 Stable v0.4.0 eaf6d90 released via 50993878553. Both builds, GitHub assets and Gizlet indexing passed. Hardware and live NAS regression remain unverified.
 0.5 App Center. New user-requested exception to read-only scope for explicitly confirmed app actions. No live writes during development. Session credential stays in memory and is not passed to browser. Synthetic tests cover verification, cancellation and three display sizes.
+Stable v0.5.0 commit 3e9aab4. Dev 50998672220 and Stable 50999300675 succeeded. Windows 38 tests passed and Linux 37 passed with one Windows-only skip. No live NAS changes. Live app login, web launch, install and upgrade remain unverified.
+0.6.0 visual refresh. Added CI visual checks using only synthetic preview data and isolated empty profile directories. Pending review of rendered images.
