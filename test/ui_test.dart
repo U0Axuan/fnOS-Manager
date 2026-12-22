@@ -72,6 +72,10 @@ void main(){
         expect(find.text('示例目录'),findsOneWidget);
         await t.pageBack();await t.pumpAndSettle();
         await tap('应用');
+        await tap('详情');
+        await tap('关闭');
+        await tap('打开');
+        await tap('取消');
         await tap('应用商店');
         await snapshot('apps');
         await t.pageBack();await t.pumpAndSettle();

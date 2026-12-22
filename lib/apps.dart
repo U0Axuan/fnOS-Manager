@@ -51,6 +51,37 @@ class _AppsPageState extends State<AppsPage>{
     finally{if(mounted)setState(()=>busy=false);}
   }
   String problem(Object e)=>e is CenterError?e.message:'连接或响应异常，请在飞牛桌面核对状态，勿重复提交';
+  Future<void> details(String id)async{
+    final current=local[id],target=store[id];
+    final info=<String>[
+      '应用 ID  $id',
+      if(current!=null)...[
+        '本机版本  ${version(current)}',
+        '状态  ${current['status']=='running'?'运行中':current['status']=='stopped'?'已停止':'已安装'}',
+        if(volume(current)!=null)'安装卷  ${volume(current)}',
+      ] else '尚未安装',
+      if(target!=null)'商店版本  ${target['version']}',
+    ];
+    String notice='';
+    if(target!=null&&!demo){
+      setState(()=>busy=true);
+      try{
+        final raw=await center!.call('app/detail',query:{'appName':id,'version':'${target['version']}'});
+        if(raw is! Map||appId(raw)!=id||raw['version']!=target['version'])throw const FormatException();
+        final detail=raw['appDetail'];
+        for(final item in const {'developer':'开发者','description':'介绍','changelog':'更新说明','changeLog':'更新说明','releaseNotes':'版本说明'}.entries){
+          final value=raw[item.key]??(detail is Map?detail[item.key]:null);
+          if(value is String&&value.trim().isNotEmpty)info.add('${item.value}\n${value.trim()}');
+        }
+      }catch(_){notice='商店详情暂不可用，以下为列表信息。';}
+      finally{if(mounted)setState(()=>busy=false);}
+    }
+    if(!mounted)return;
+    await showDialog<void>(context:context,builder:(ctx)=>AlertDialog(
+      scrollable:true,title:Text('${current?['name']??target?['name']??id}'),
+      content:SizedBox(width:460,child:SelectableText([if(notice.isNotEmpty)notice,...info].join('\n\n'))),
+      actions:[FilledButton(autofocus:true,onPressed:()=>Navigator.pop(ctx),child:const Text('关闭'))]));
+  }
   Future<void> open([RecordMap? app])async{
     final base=demo?Uri.https('nas.invalid',''):widget.client!.base;
     final uri=app==null?base:entry(base,app);
@@ -174,6 +205,7 @@ class _AppsPageState extends State<AppsPage>{
             if(current!=null)Text(stopped?'已停止':current['status']=='running'?'运行中':'已安装',style:Theme.of(context).textTheme.bodySmall)
           ]))]);
           final buttons=Wrap(spacing:8,runSpacing:6,children:[
+              TextButton(onPressed:busy?null:()=>details(id),child:const Text('详情')),
               if(current!=null)OutlinedButton(onPressed:busy?null:()=>stopped?start(current):open(current),child:Text(stopped?'启动':'打开')),
               if(target!=null&&(current==null||upgrade))
                 FilledButton(onPressed:busy?null:()=>change(target,current),child:Text(current==null?'安装':'升级')),

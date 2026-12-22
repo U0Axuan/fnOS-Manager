@@ -26,3 +26,4 @@ Dev 51005252369 passed. Preview review revealed test view metrics mismatching co
 Dev 51006208128 passed, including 44 Windows tests. Verified compact login actions, icons, monitoring, apps and files. Applied test font to tile subtitles as well. Stable gated on CI. Live NAS and device validation still open.
 v0.6.0 6cffd3c released. Dev 51007032604 and Stable 51007718335 passed. Reviewed corrected subtitle previews. Store published, Windows zip and checksums confirmed. Windows 44 passed, Linux 43 passed 1 skipped.
 0.7.0 replaces animated expansion with a scrollable dialog. External navigation opt-in with QR fallback. Firmware preflight only. Pending CI.
+CI 51010754293 found intrinsic QR layout issue, fixed with tight dimensions. Added native package details.
