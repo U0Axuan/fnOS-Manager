@@ -1,3 +1,5 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fnos_manager/client.dart';
 import 'package:fnos_manager/main.dart';
@@ -19,4 +21,27 @@ void main(){
  test('nested secret and uptime',(){
    expect(summary({'token':'private','uptime':3660}), '0 天 1 小时 1 分钟');
  });
+ for (final size in const [Size(640,480), Size(720,720), Size(1024,768)]) {
+   testWidgets('copy displayed snapshot and select details at $size', (tester) async {
+     await tester.binding.setSurfaceSize(size);
+     addTearDown(() => tester.binding.setSurfaceSize(null));
+     String? copied;
+     final channel = tester.binding.defaultBinaryMessenger;
+     channel.setMockMethodCallHandler(SystemChannels.platform, (call) async {
+       if (call.method == 'Clipboard.setData') copied = call.arguments['text'] as String;
+       return null;
+     });
+     addTearDown(() => channel.setMockMethodCallHandler(SystemChannels.platform, null));
+     final value = summary({'name':'sample','token':'secret','temp':42});
+     await tester.pumpWidget(MaterialApp(home:Scaffold(body:SingleChildScrollView(
+       child:MetricCard('CPU',value)))));
+     await tester.tap(find.byTooltip('复制CPU'));
+     await tester.pumpAndSettle();
+     expect(copied,'CPU\n名称  sample\n温度  42');
+     await tester.tap(find.text('CPU'));
+     await tester.pumpAndSettle();
+     expect(find.byType(SelectableText), findsNWidgets(2));
+     expect(tester.takeException(), isNull);
+   });
+ }
 }

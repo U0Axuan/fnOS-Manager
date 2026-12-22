@@ -22,7 +22,7 @@ jobs:
           if (Test-Path analysis_options.yaml) { Remove-Item analysis_options.yaml }
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
-      - run: flutter test test/client_test.dart
+      - run: flutter test
       - if: runner.os == 'Windows'
         run: flutter build windows --release
       - if: runner.os == 'Linux'

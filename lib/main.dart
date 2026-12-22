@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/services.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:gizlet_device_input/gizlet_device_input.dart';
@@ -110,8 +111,50 @@ class _HomeState extends State<Home>{
  Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(status)),
  if(online) LayoutBuilder(builder:(context,bounds)=>Wrap(spacing:12,runSpacing:12,children:[
  for(final k in methods.keys)SizedBox(width:bounds.maxWidth>=560?(bounds.maxWidth-12)/2:bounds.maxWidth,
- child:Card(margin:EdgeInsets.zero,color:Colors.white,child:ExpansionTile(
- title:Text(k),subtitle:Text((data[k]??'等待读取').split('\n').first,maxLines:1,overflow:TextOverflow.ellipsis),
- children:[Padding(padding:const EdgeInsets.all(16),child:Text(data[k]??'等待读取'))]))) ]))
+ child:MetricCard(k,data[k])) ]))
  ]))))));
+}
+
+class MetricCard extends StatelessWidget {
+  const MetricCard(this.name, this.detail, {super.key});
+  final String name;
+  final String? detail;
+
+  Future<void> copy(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var message = '已复制$name';
+    try {
+      await Clipboard.setData(ClipboardData(text: '$name\n$detail'));
+    } catch (_) {
+      message = '无法访问剪贴板，请选中文字后重试';
+    }
+    if (!context.mounted) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message), duration: const Duration(seconds: 2)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final value = detail ?? '等待读取';
+    return Card(
+      margin: EdgeInsets.zero,
+      color: Colors.white,
+      child: ExpansionTile(
+        title: Text(name),
+        leading: IconButton(
+          tooltip: '复制$name',
+          onPressed: detail == null ? null : () => copy(context),
+          icon: const Icon(Icons.copy_outlined, size: 20),
+        ),
+        subtitle: SelectableText(value.split('\n').first, maxLines: 1),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Align(alignment: Alignment.centerLeft, child: SelectableText(value)),
+          ),
+        ],
+      ),
+    );
+  }
 }
