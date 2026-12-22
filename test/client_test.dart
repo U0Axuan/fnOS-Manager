@@ -37,7 +37,7 @@ void main(){
        child:MetricCard('CPU',value)))));
      await tester.tap(find.byTooltip('复制CPU'));
      await tester.pumpAndSettle();
-     expect(copied,'CPU\n名称  sample\n温度  42');
+     expect(copied,'CPU\n名称  sample\n温度  42 °C');
      await tester.tap(find.text('CPU'));
      await tester.pumpAndSettle();
      expect(find.byType(SelectableText), findsNWidgets(2));

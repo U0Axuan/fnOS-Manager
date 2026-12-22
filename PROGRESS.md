@@ -10,3 +10,5 @@ Dev.3 at 9a9a1b9 passed Store indexing (run 50960022513). Release ready, visibil
 Windows feedback confirmed login and read-only data. Added selectable summaries and details plus one-click copy of rendered text only. Clipboard tests run in CI. Native Windows context menu awaits manual validation.
 Dev.4 (4c1c1b2) published in run 50963006767. Client build 50963006149 passed on both platforms, Windows artifact 17506753232. Seven tests passed. Windows mouse interaction still needs hands-on verification.
 0.2.0 Dev. Windows DPAPI protects the complete profile. Other platforms save only address and username. Network and disk counters remain in native units pending timebase verification. No saved TOTP or session. Added temporary-directory credential tests and dashboard tests.
+0.2.0-dev.5 d399a01 published via run 50965017474. Windows 11 tests passed, build 50965017022 artifact 17508047531. Pending real restart and handheld input validation.
+0.3.0 beta candidate. Synthetic offline preview and fake NAS tests cover three viewport sizes, login, partial response, disconnect and clearing. Await CI and real handheld validation.

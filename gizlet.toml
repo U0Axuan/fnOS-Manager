@@ -1,18 +1,18 @@
 id = "io.github.u0axuan.fnosmanager"
 name = "fnOS Manager"
-version = "0.2.0"
+version = "0.3.0"
 kind = "app"
 runtime = 1
 category = "app"
 icon = "art/icon.png"
 cover = "art/cover.png"
 color = "#102450"
-description = "Monitor your fnOS NAS over a verified HTTPS connection."
+description = "Read-only NAS dashboard with offline preview and TOTP support."
 [about]
 en = "store/about.en.md"
 zh-CN = "store/about.zh-CN.md"
 [descriptions]
-zh-CN = "连接飞牛 NAS，查看系统负载、网络和存储状态。"
+zh-CN = "只读监控飞牛 NAS，支持离线体验、双重验证和屏幕键盘。"
 [[packages]]
 target = "aarch64-unknown-linux-gnu"
 tier = "lite"

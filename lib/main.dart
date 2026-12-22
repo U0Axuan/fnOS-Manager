@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:gizlet_device_input/gizlet_device_input.dart';
 import 'client.dart';
 import 'metrics.dart';
+import 'keypad.dart';
+import 'demo.dart';
 import 'profile.dart';
 
 void main()=>runApp(MaterialApp(
@@ -21,7 +23,9 @@ String summary(dynamic v,[int depth=0]){
    for(final e in v.entries){
      final k=e.key.toString();
      if(RegExp('token|secret|reqid|password|uuid|serial|macaddr|result|^si\$|^sn\$',caseSensitive:false).hasMatch(k))continue;
-     final value=summary(e.value,depth+1);
+     final raw=e.value;
+     final value=raw is num && const {'used','free','available','reserved','total','cached','buffers','size','frsize','fssize','frsizeSys','fssizeSys','frsizeStor','fssizeStor','partSize'}.contains(k)
+         ? capacity(raw) : raw is num && k=='temp' ? '$raw °C' : summary(raw,depth+1);
      if(value.isEmpty)continue;
      if(k=='uptime' && e.value is int){
        final d=Duration(seconds:e.value as int);
@@ -32,11 +36,13 @@ String summary(dynamic v,[int depth=0]){
    }
    return lines.take(24).join('\n');
  }
- return v.toString();
+ return v is bool?(v?'是':'否'):v.toString();
 }
 const labels={'trimVersion':'系统版本','reserved':'保留','available':'可用','cached':'缓存','buffers':'缓冲区','swap':'交换空间','core':'核心','thread':'线程','maxFreq':'最高频率','all':'总计','user':'用户','system':'系统','receive':'接收','transmit':'发送','bond':'链路聚合','standby':'待机','array':'存储阵列','mountpoint':'挂载点','frsize':'剩余空间','fssize':'总容量','frsizeSys':'系统剩余','fssizeSys':'系统容量','frsizeStor':'存储剩余','fssizeStor':'存储容量','modelName':'硬件型号','vendor':'厂商','device':'设备','index':'序号','ifType':'接口类型','name':'名称','hostName':'主机名','hostname':'主机名','total':'总量','used':'已用','free':'空闲','temp':'温度','read':'读取','write':'写入','model':'型号','version':'版本','disk':'磁盘','num':'数量','size':'容量','busy':'繁忙度','ifs':'网卡','mem':'内存'};
 class Home extends StatefulWidget{
- const Home({super.key});
+ const Home({super.key,this.profileStore,this.createClient});
+ final Profiles? profileStore;
+ final Client Function()? createClient;
  @override
  State<Home> createState()=>_HomeState();
 }
@@ -47,7 +53,37 @@ class _HomeState extends State<Home>{
  String status='';
  final data=<String,String>{};
  final readings=<String,Reading?>{};
- final profiles=Profiles();
+ late final profiles=widget.profileStore??Profiles();
+ String group='概览';
+ bool demo=false;
+ int interval=30;
+ final failures=<String>{};
+ void preview(){
+   password.clear();
+   for(final e in demoData.entries){
+     data[e.key]=summary(e.value);
+     readings[e.key]=reading(e.key,e.value);
+   }
+   setState((){demo=true;online=true;status='模拟数据 · 未连接 NAS';});
+ }
+ void schedule(){
+   timer?.cancel();
+   if(interval>0 && online && !demo){
+     timer=Timer.periodic(Duration(seconds:interval),(_)=>refresh());
+   }
+ }
+ void leave(){
+   reset();
+   if(stored)restore();
+ }
+ Future<void> keypad(TextEditingController t,String label,bool secret)async{
+   final result=await showDialog<String>(context:context,builder:(_)=>Keypad(label,
+     secret:secret,numeric:t==otp,initial:secret?'':t.text));
+   if(!mounted||busy||result==null)return;
+   if((t==address||t==user)&&result!=t.text)password.clear();
+   t.text=result;
+ }
+
  bool remember=true,savePassword=false,stored=false;
  String warning='';
  @override
@@ -85,7 +121,7 @@ class _HomeState extends State<Home>{
  }
  Timer? timer;
  void reset([String message='']){
-   timer?.cancel();client?.close();client=null;password.clear();otp.clear();data.clear();readings.clear();
+   demo=false;group='概览';failures.clear();timer?.cancel();client?.close();client=null;password.clear();otp.clear();data.clear();readings.clear();
    if(mounted)setState((){online=false;second=false;busy=false;status=message;});
  }
  Future<void> submit()async{
@@ -93,7 +129,7 @@ class _HomeState extends State<Home>{
    if(second && !RegExp(r'^[0-9]{6}$').hasMatch(otp.text)){setState(()=>status='请输入六位验证码');return;}
    if(!second && (user.text.trim().isEmpty||password.text.isEmpty)){setState(()=>status='请填写用户名和密码');return;}
    setState((){busy=true;status=second?'正在验证…':'正在连接…';});
-   final c=client??=Client();
+   final c=client??=widget.createClient?.call()??Client();
    try{
      if(!second){address.text=origin(address.text);await c.open(address.text);}
      if(!mounted||client!=c)return;
@@ -103,11 +139,17 @@ class _HomeState extends State<Home>{
      otp.clear();
      setState((){second=!ok;online=ok;busy=false;status=ok?'':'请输入身份验证器中的六位验证码';});
      if(ok){
-       timer=Timer.periodic(const Duration(seconds:30),(_)=>refresh());
+       schedule();
        await refresh();
      }
    }catch(e){
-     if(mounted&&client==c)reset(e is FormatException?'请检查 HTTPS 地址或响应格式':e is HandshakeException?'证书验证失败':'连接或认证失败，请检查网络、账号及验证码');
+     if(mounted&&client==c){
+       reset(e is FormatException?'请输入有效的 HTTPS 地址或设备 ID，或检查服务响应':
+         e is HandshakeException?'证书验证失败，请检查域名和证书':
+         e is TimeoutException?'连接超时，请检查网络后重试':
+         e is SocketException?'无法访问设备，请检查地址和网络':
+         second?'动态验证码验证失败，请重新登录':'连接或认证失败，请核对设备与账号');
+     }
    }
  }
  Future<void> refresh()async{
@@ -115,19 +157,23 @@ class _HomeState extends State<Home>{
    if(!online||busy||c==null)return;
    setState((){busy=true;status='正在读取设备状态…';});
    for(final e in methods.entries){
+     bool failed=false;
      String value;
      Reading? current;
      try{
        final r=await c.read(e.value);
-       if(r!=null)current=reading(e.key,r);
+       if(r!=null){current=reading(e.key,r);}else{failed=true;}
        value=r==null?'请求失败或权限不足':summary(r);
-       if(value.isEmpty)value='未识别到可显示的字段';
-     }catch(_){value='读取失败';}
+       if(value.isEmpty){failed=true;value='未识别到可显示的字段';}
+     }on TimeoutException{
+       if(mounted&&client==c)reset('设备响应超时，请重新连接');
+       return;
+     }catch(_){failed=true;value='读取失败';}
      if(!mounted||c!=client)return;
      if(c.closed){reset('连接已断开，请重新登录');return;}
-     setState((){data[e.key]=value;readings[e.key]=current;});
+     setState((){if(failed){failures.add(e.key);}else{failures.remove(e.key);}data[e.key]=value;readings[e.key]=current;});
    }
-   setState((){busy=false;status='上次查询 ${TimeOfDay.now().format(context)} · 每 30 秒刷新';});
+   setState((){busy=false;status='上次查询 ${TimeOfDay.now().format(context)}';});
  }
  @override
  void dispose(){timer?.cancel();client?.close();for(final t in [address,user,password,otp]){t.dispose();}super.dispose();}
@@ -135,18 +181,32 @@ class _HomeState extends State<Home>{
    padding:const EdgeInsets.only(bottom:14),child:TextField(controller:t,enabled:!busy,obscureText:hidden,
    onChanged:t==address||t==user?(_)=>password.clear():null,
    autocorrect:false,enableSuggestions:false,autofocus:t==otp,textInputAction:t==password||t==otp?TextInputAction.done:TextInputAction.next,
-   onSubmitted:t==password||t==otp?(_)=>submit():null,decoration:InputDecoration(labelText:label)));
+   onSubmitted:t==password||t==otp?(_)=>submit():null,decoration:InputDecoration(labelText:label,suffixIcon:IconButton(
+      autofocus:Platform.isLinux && (t==address||t==otp),
+      tooltip:'输入$label',icon:const Icon(Icons.keyboard_outlined),
+      onPressed:busy?null:()=>keypad(t,label,hidden)))));
  @override
- Widget build(BuildContext context)=>Scaffold(
- appBar:AppBar(title:const Text('fnOS Manager'),actions:[
- if(online)IconButton(tooltip:'刷新',onPressed:busy?null:refresh,icon:const Icon(Icons.refresh)),
- if(online||second||busy)TextButton(onPressed:(){reset();if(stored)restore();},child:Text(online?'断开连接':'取消'))]),
+ Widget build(BuildContext context)=>Actions(actions:{
+   GizletButtonIntent:CallbackAction<GizletButtonIntent>(onInvoke:(intent){
+     if(intent.button==GizletButton.b && (online||second||busy)){leave();return true;}
+     if(intent.button==GizletButton.start&&!busy&&!online){submit();return true;}
+     return null;
+   })
+ },child:Scaffold(
+ appBar:AppBar(title:Text(demo?'离线预览':'fnOS Manager'),actions:[
+ if(online&&!demo)PopupMenuButton<int>(
+ tooltip:'刷新间隔',initialValue:interval,onSelected:(i){setState(()=>interval=i);schedule();},
+ itemBuilder:(_)=>[for(final i in [0,15,30,60])PopupMenuItem(value:i,child:Text(i==0?'仅手动':'每 $i 秒'))]),
+ if(online&&!demo)IconButton(tooltip:'刷新',onPressed:busy?null:refresh,icon:const Icon(Icons.refresh)),
+ if(online||second||busy)TextButton(onPressed:leave,child:Text(demo?'退出预览':online?'断开连接':'取消'))]),
  body:SafeArea(child:Center(child:SingleChildScrollView(padding:const EdgeInsets.all(20),child:
  ConstrainedBox(constraints:BoxConstraints(maxWidth:online?940:440),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  if(busy)const LinearProgressIndicator(),
  if(!online)Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  Text(second?'两步验证':'连接飞牛 NAS',style:Theme.of(context).textTheme.headlineSmall),
- const SizedBox(height:22),
+ const SizedBox(height:8),
+ Text(second?'正在登录 ${address.text}':'0.3.0 公测 · 非官方只读客户端',style:Theme.of(context).textTheme.bodySmall),
+ const SizedBox(height:18),
  if(!second)...[field(address,'HTTPS 地址、FN Connect 链接或设备 ID'),field(user,'用户名'),field(password,'密码',hidden:true),
  CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('记住设备和用户名'),value:remember,onChanged:busy?null:(v)=>setState((){remember=v==true;if(!remember)savePassword=false;})),
  if(Platform.isWindows)CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('记住密码（当前 Windows 用户加密）'),value:savePassword,onChanged:busy||!remember?null:(v)=>setState(()=>savePassword=v==true)),
@@ -155,13 +215,22 @@ class _HomeState extends State<Home>{
  const SizedBox(height:12)]
  else field(otp,'六位验证码',hidden:true),
  FilledButton(onPressed:busy?null:submit,child:Text(second?'验证':'登录')),
+ if(!second)TextButton(onPressed:busy?null:preview,child:const Text('离线体验 · 无需账号')),
  ]))),
  if(warning.isNotEmpty)Text(warning),
- Padding(padding:const EdgeInsets.symmetric(vertical:12),child:Text(status)),
+ Padding(padding:const EdgeInsets.symmetric(vertical:10),child:Text(
+   online&&!demo?'$status · ${interval==0?'仅手动':'每 $interval 秒'}':status)),
+ if(online)...[
+   if(failures.isNotEmpty) Text('暂时不可用 · ${failures.join('、')}',style:TextStyle(color:Theme.of(context).colorScheme.error)),
+   Wrap(spacing:8,children:[for(final g in groups.keys)ChoiceChip(
+     autofocus:g=='概览',label:Text(g),selected:group==g,onSelected:(_)=>setState(()=>group=g))]),
+   const SizedBox(height:12),
+ ],
  if(online) LayoutBuilder(builder:(context,bounds)=>Wrap(spacing:12,runSpacing:12,children:[
- for(final k in methods.keys)SizedBox(width:bounds.maxWidth>=560?(bounds.maxWidth-12)/2:bounds.maxWidth,
- child:MetricCard(k,data[k],reading:readings[k])) ]))
- ]))))));
+ for(final k in groups[group]!)SizedBox(key:ValueKey(k),width:bounds.maxWidth>=560?(bounds.maxWidth-12)/2:bounds.maxWidth,
+ child:MetricCard(k,data[k],reading:readings[k])) ])),
+ if(online)const Padding(padding:EdgeInsets.only(top:16),child:Text('网络和磁盘读写显示设备原始采样值。复制详情可能包含设备信息。')),
+ ])))))));
 }
 
 class MetricCard extends StatelessWidget {
