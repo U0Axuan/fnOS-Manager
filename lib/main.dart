@@ -7,6 +7,7 @@ import 'client.dart';
 import 'metrics.dart';
 import 'keypad.dart';
 import 'demo.dart';
+import 'updates.dart';
 import 'profile.dart';
 
 void main()=>runApp(MaterialApp(
@@ -79,7 +80,7 @@ class _HomeState extends State<Home>{
  Future<void> keypad(TextEditingController t,String label,bool secret)async{
    final result=await showDialog<String>(context:context,builder:(_)=>Keypad(label,
      secret:secret,numeric:t==otp,initial:secret?'':t.text));
-   if(!mounted||busy||result==null)return;
+   if(!mounted||busy||result==null||online)return;
    if((t==address||t==user)&&result!=t.text)password.clear();
    t.text=result;
  }
@@ -177,6 +178,16 @@ class _HomeState extends State<Home>{
  }
  @override
  void dispose(){timer?.cancel();client?.close();for(final t in [address,user,password,otp]){t.dispose();}super.dispose();}
+ Widget destination()=>ValueListenableBuilder<TextEditingValue>(
+   valueListenable:address,
+   builder:(_,input,child){
+     String hint='请核对目标设备，再输入密码';
+     if(input.text.trim().isNotEmpty){
+       try{hint='连接至 ${origin(input.text)}';}
+       catch(_){hint='地址无效，请检查协议和路径';}
+     }
+     return Padding(padding:const EdgeInsets.only(bottom:12),child:Text(hint));
+   });
  Widget field(TextEditingController t,String label,{bool hidden=false})=>Padding(
    padding:const EdgeInsets.only(bottom:14),child:TextField(controller:t,enabled:!busy,obscureText:hidden,
    onChanged:t==address||t==user?(_)=>password.clear():null,
@@ -194,6 +205,8 @@ class _HomeState extends State<Home>{
    })
  },child:Scaffold(
  appBar:AppBar(title:Text(demo?'离线预览':'fnOS Manager'),actions:[
+ if(Platform.isWindows && !second && !busy)IconButton(tooltip:'更新频道',icon:const Icon(Icons.system_update_alt),
+   onPressed:()=>showDialog<void>(context:context,builder:(_)=>Updates(profiles))),
  if(online&&!demo)PopupMenuButton<int>(
  tooltip:'刷新间隔',initialValue:interval,onSelected:(i){setState(()=>interval=i);schedule();},
  itemBuilder:(_)=>[for(final i in [0,15,30,60])PopupMenuItem(value:i,child:Text(i==0?'仅手动':'每 $i 秒'))]),
@@ -205,9 +218,9 @@ class _HomeState extends State<Home>{
  if(!online)Card(color:Colors.white,child:Padding(padding:const EdgeInsets.all(22),child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
  Text(second?'两步验证':'连接飞牛 NAS',style:Theme.of(context).textTheme.headlineSmall),
  const SizedBox(height:8),
- Text(second?'正在登录 ${address.text}':'0.3.0 公测 · 非官方只读客户端',style:Theme.of(context).textTheme.bodySmall),
+ Text(second?'正在登录 ${address.text}':'0.3.0 · 非官方只读客户端',style:Theme.of(context).textTheme.bodySmall),
  const SizedBox(height:18),
- if(!second)...[field(address,'HTTPS 地址、FN Connect 链接或设备 ID'),field(user,'用户名'),field(password,'密码',hidden:true),
+ if(!second)...[field(address,'HTTPS 地址、FN Connect 链接或设备 ID'),destination(),field(user,'用户名'),field(password,'密码',hidden:true),
  CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('记住设备和用户名'),value:remember,onChanged:busy?null:(v)=>setState((){remember=v==true;if(!remember)savePassword=false;})),
  if(Platform.isWindows)CheckboxListTile(contentPadding:EdgeInsets.zero,dense:true,title:const Text('记住密码（当前 Windows 用户加密）'),value:savePassword,onChanged:busy||!remember?null:(v)=>setState(()=>savePassword=v==true)),
  if(stored)TextButton(onPressed:busy?null:forget,child:const Text('清除本机登录信息')),

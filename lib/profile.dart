@@ -77,6 +77,13 @@ class Profiles {
     tmp.renameSync(f.path);
   }
 
+  File get _channel=>File('${file.parent.path}/channel');
+  bool get dev=>_channel.existsSync()&&_channel.readAsStringSync()=='dev';
+  set dev(bool enabled){
+    _channel.parent.createSync(recursive:true);
+    _channel.writeAsStringSync(enabled?'dev':'stable',flush:true);
+  }
+
   void clear() {
     for (final f in [file,File('${file.path}.tmp')]) {
       if (f.existsSync()) f.deleteSync();

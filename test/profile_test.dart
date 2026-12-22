@@ -10,7 +10,7 @@ void main(){
    for(final value in ['device','https://fnos.net/device/','https://device.fnos.net']){
      expect(origin(value),'https://device.fnos.net');
    }
-   for(final s in ['http://fnos.net/device','https://fnos.net/u?a=b','https://x@bad.example','id/other']){
+   for(final s in ['https://fnos.net/', 'http://fnos.net/device','https://fnos.net/u?a=b','https://x@bad.example','id/other']){
      expect(()=>origin(s),throwsFormatException);
    }
  });

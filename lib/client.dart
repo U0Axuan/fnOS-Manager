@@ -14,7 +14,7 @@ String origin(String input) {
     throw const FormatException('Invalid address');
   }
   final u = Uri.parse(text);
-  if (u.scheme != 'https' || u.host.isEmpty || u.userInfo.isNotEmpty ||
+  if (u.scheme != 'https' || u.host.isEmpty || u.host=='fnos.net' || u.userInfo.isNotEmpty ||
       u.hasQuery || u.hasFragment || (u.path.isNotEmpty && u.path != '/')) {
     throw const FormatException('HTTPS origin required');
   }

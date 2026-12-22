@@ -21,3 +21,4 @@ Windows can remember a password after successful login using current-user DPAPI.
 正式版使用 vX.Y.Z 标签，开发版使用 vX.Y.Z-dev.N 标签。首个正式版发布前，请在 Releases 中选择带 Pre-release 标记的公测版。Windows 便携包附 SHA256SUMS.txt。使用 PowerShell 执行 Get-FileHash .\fnOS-Manager-Windows-x64.zip 核对下载文件。更新时退出客户端并解压到新文件夹。
 
 Gizlet 通过启动器选择更新频道。Windows 便携版需自行下载目标版本。没有内置静默更新。
+在 Windows 顶栏选择「更新频道」，默认为 Stable，切换 Dev 后点击「检查更新」。仅查询公开 GitHub 版本，不传输 NAS 信息。复制下载页链接后在浏览器下载并核对校验值。
