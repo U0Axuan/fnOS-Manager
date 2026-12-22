@@ -4,7 +4,6 @@ version = "0.1.0"
 kind = "app"
 runtime = 1
 category = "app"
-platform = "native"
 icon = "art/icon.png"
 cover = "art/cover.png"
 color = "#102450"
