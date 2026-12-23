@@ -63,18 +63,37 @@ class Profiles {
     final bytes = f.readAsBytesSync();
     final map = jsonDecode(utf8.decode(Platform.isWindows ? _crypt(bytes,false) : bytes)) as Map;
     return {'address': origin(map['address'] as String), 'user': map['user'] as String,
+      if(validDeviceId(map['did']) && (Platform.isWindows || (f.statSync().mode & 63)==0))'did':map['did'] as String,
       'password': Platform.isWindows ? (map['password'] as String? ?? '') : ''};
   }
 
-  void save(String address, String user, String password) {
+  String? trustedId(String address,String user){
+    final saved=load();
+    if(saved==null||saved['address']!=origin(address)||saved['user']!=user)return null;
+    return saved['did'];
+  }
+
+  void save(String address, String user, String password,{String? did}) {
+    if(did!=null&&!validDeviceId(did))throw const FormatException();
     final bytes = utf8.encode(jsonEncode({'address':origin(address),'user':user,
+      if(did!=null)'did':did,
       if (Platform.isWindows && password.isNotEmpty) 'password':password}));
     final payload = Platform.isWindows ? _crypt(bytes,true) : bytes;
     final f = file;
     f.parent.createSync(recursive:true);
-    final tmp = File('${f.path}.tmp');
-    tmp.writeAsBytesSync(payload,flush:true);
-    tmp.renameSync(f.path);
+    final staging=f.parent.createTempSync('.profile-');
+    try{
+      final tmp=File('${staging.path}/record')..createSync(exclusive:true);
+      if(!Platform.isWindows){
+        final chmod=DynamicLibrary.process().lookupFunction<Int32 Function(Pointer<Utf8>,Uint32),int Function(Pointer<Utf8>,int)>('chmod');
+        final path=tmp.path.toNativeUtf8();
+        try{
+          if(chmod(path,384)!=0||(tmp.statSync().mode&63)!=0)throw const FileSystemException('Private storage unavailable');
+        }finally{malloc.free(path);}
+      }
+      tmp.writeAsBytesSync(payload,flush:true);
+      tmp.renameSync(f.path);
+    }finally{staging.deleteSync(recursive:true);}
   }
 
   File get _channel=>File('${file.parent.path}/channel');

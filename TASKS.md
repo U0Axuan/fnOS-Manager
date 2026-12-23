@@ -24,3 +24,4 @@
 - [ ] Validate disk health field names, standby behavior and telemetry units on fnOS 1.2.1202.
 - [x] v0.10.0 NAS game browser, versioned single-save backups, verified restore, handheld controls and offline tests.
 - [ ] Verify game library access and single-save upload and restore with a disposable fixture on physical Gizlet and NAS.
+- [ ] 0.11.0 server-managed device trust. Verify account isolation, opt-out, expiry and profile protection.

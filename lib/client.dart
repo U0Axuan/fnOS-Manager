@@ -69,7 +69,16 @@ class Client {
  String? _challenge;
  late final RSAPublicKey _rsa;
  late final String _si;
- final _did=base64UrlEncode(randomBytes(30));
+ String _did=base64UrlEncode(randomBytes(30));
+ String get deviceId=>_did;
+ bool requestTrust=false;
+ bool trustDeclined=false;
+ void useDevice(String id){
+   if(_ws!=null||_challenge!=null||!validDeviceId(id))throw StateError('Invalid device');
+   _did=id;
+ }
+ Json verification(String otp)=>{'req':'user.2fa.loginVerify','code':otp,
+   'accessToken':_challenge,'stay':0,'isTrustedDevice':requestTrust};
  bool closed=false;
  Future<void> open(String address) async {
    final uri=endpoint(address);
@@ -127,13 +136,14 @@ class Client {
    try{
      final r=await _call({'si':_si,'deviceType':'Browser','deviceName':'fnOS Manager','did':_did,
        if(otp==null)...{'req':'user.login','user':username,'password':password,'stay':false}
-       else ...{'req':'user.2fa.loginVerify','code':otp,'accessToken':_challenge,'stay':0,'isTrustedDevice':false}
+       else ...verification(otp)
      },aes:k,iv:iv);
      if(r['result']!='succ')throw StateError('Login');
      if(otp==null && r['isBindTwofaSecret']==true && r['accessToken'] is String && r['token']==null){
        _challenge=r['accessToken'];return false;
      }
      if((r['token']==null&&r['ticket']==null)||r['secret']==null)throw StateError('Incomplete');
+     trustDeclined=r['isTrustedDevice']==false;
      _uploadToken=r['token'] is String?r['token']:null;
      _uid=r['uid']?.toString();
      _key=crypt(false,k,iv,base64Decode(r['secret']));_challenge=null;
@@ -193,3 +203,5 @@ Json diskQuery(String disk,bool smart){
   return {'req':smart?'stor.diskSmart':'stor.diskHealth','wakeup':false,
     if(smart)'disk':disk else 'disks':[disk]};
 }
+
+bool validDeviceId(Object? id)=>id is String&&RegExp(r'^[A-Za-z0-9_-]{40}$').hasMatch(id);

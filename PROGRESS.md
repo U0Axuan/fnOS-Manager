@@ -40,3 +40,5 @@ Stable v0.9.0 35c9dee run 51020804880 Store published, Windows ZIP + checksums c
 0.10.0 uses existing confirmed upload and download permissions only. Snapshot before upload, SHA-256 in version name. No writes to a live NAS during development.
 Dev 51026204030 built. Reviewed synthetic 640x480 screenshots. Fixed filter glyph, added X/B action tests and snapshot integrity tests. Hardware and live NAS unverified.
 Dev 51215483349 passed both platforms and Store. 57 Windows tests including synthetic snapshot roundtrip, non-overwrite and corruption rejection. Dark 640x480 game list verified.
+Stable v0.10.0 c298ace run 51217098868 verified published, portable ZIP and checksum list. Windows 57 passed and Linux 56 passed with 1 skip. Hardware still open.
+0.11.0 uses native isTrustedDevice and a per-profile did only after successful login. Never stores OTP or session. No live credentials used.

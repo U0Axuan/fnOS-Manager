@@ -1,5 +1,5 @@
 # fnOS Manager
-Independent client for fnOS owners on Windows and Gizlet ARM64. Version 0.10.0 covers HTTPS device profiles, WSS login with optional TOTP, system, network and storage monitoring. Confirmed application operations can change NAS state. Use the final HTTPS origin of your own NAS. The web target is deferred until cross-origin NAS access can be verified.
+Independent client for fnOS owners on Windows and Gizlet ARM64. Version 0.11.0 covers HTTPS device profiles, WSS login with optional TOTP, system, network and storage monitoring. Confirmed application operations can change NAS state. Use the final HTTPS origin of your own NAS. The web target is deferred until cross-origin NAS access can be verified.
 
 Flutter 3.47.0, flutter_gizlet 0.4.1. On Windows install Visual Studio Desktop C++ tools and Flutter. Run flutter create --platforms=windows --no-pub . then flutter pub get and flutter run -d windows. Use scripts/dev.sh test, run, build or package from Bash. Keyboard Tab/Enter, mouse and handheld D-pad/A/B are target inputs. See the beta notes below.
 

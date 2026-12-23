@@ -92,6 +92,7 @@ class _HomeState extends State<Home>{
    t.text=result;
  }
 
+ bool trust=false,hasDevice=false;
  bool remember=true,savePassword=false,stored=false;
  String warning='';
  @override
@@ -102,7 +103,7 @@ class _HomeState extends State<Home>{
  void restore(){
    try {
      final saved=profiles.load();
-     stored=saved!=null;
+     stored=saved!=null;hasDevice=saved?['did']!=null;
      if(saved!=null){
        address.text=saved['address']!;
        user.text=saved['user']!;
@@ -115,21 +116,29 @@ class _HomeState extends State<Home>{
    try{
      profiles.clear();
      address.clear();user.clear();password.clear();
-     setState((){stored=false;savePassword=false;remember=false;warning='';status='已清除本机登录信息';});
+     setState((){stored=false;hasDevice=false;trust=false;savePassword=false;remember=false;warning='';status='已清除本机登录信息';});
    }catch(_){setState(()=>warning='清除失败，请检查本机文件权限');}
  }
- void persist(){
+ void removeTrust(){
+   try{
+     final record=profiles.load();
+     if(record!=null)profiles.save(record['address']!,record['user']!,record['password']!);
+     setState((){hasDevice=false;trust=false;status='已清除本机信任标识，服务器授权请在飞牛端管理';});
+   }catch(_){setState(()=>warning='清除失败，请检查本机存储权限');}
+ }
+ void persist(Client c){
    try{
      if(remember){
-       profiles.save(address.text,user.text.trim(),savePassword?password.text:'');
+       profiles.save(address.text,user.text.trim(),savePassword?password.text:'',
+         did:trust&&!c.trustDeclined?c.deviceId:null);
      }else{profiles.clear();}
-     stored=remember;
-     warning='';
+     stored=remember;hasDevice=remember&&trust&&!c.trustDeclined;
+     warning=trust&&c.trustDeclined?'飞牛未确认设备信任，下次可能仍需验证码':'';
    }catch(_){warning='本机登录信息未能更新，请检查文件权限';}
  }
  Timer? timer;
  void reset([String message='']){
-   monitor.clear();demo=false;group='概览';failures.clear();timer?.cancel();client?.close();client=null;password.clear();otp.clear();data.clear();readings.clear();
+   trust=false;monitor.clear();demo=false;group='概览';failures.clear();timer?.cancel();client?.close();client=null;password.clear();otp.clear();data.clear();readings.clear();
    if(mounted)setState((){online=false;second=false;busy=false;status=message;});
  }
  Future<void> submit()async{
@@ -139,11 +148,21 @@ class _HomeState extends State<Home>{
    setState((){busy=true;status=second?'正在验证…':'正在连接…';});
    final c=client??=widget.createClient?.call()??Client();
    try{
-     if(!second){address.text=origin(address.text);await c.open(address.text);}
+     if(!second){
+       address.text=origin(address.text);
+       String? id;
+       if(remember){
+         try{id=profiles.trustedId(address.text,user.text.trim());}catch(_){id=null;}
+       }
+       trust=id!=null;
+       if(id!=null)c.useDevice(id);
+       await c.open(address.text);
+     }
      if(!mounted||client!=c)return;
+     c.requestTrust=second&&trust;
      final ok=await c.login(user.text.trim(),password.text,otp:second?otp.text:null);
      if(!mounted||client!=c)return;
-     if(ok){persist();password.clear();}
+     if(ok){persist(c);password.clear();}else{trust=false;}
      otp.clear();
      setState((){second=!ok;online=ok;busy=false;status=ok?'':'请输入身份验证器中的六位验证码';});
      if(ok){
@@ -269,8 +288,13 @@ class _HomeState extends State<Home>{
        if(Platform.isWindows)CheckboxListTile(controlAffinity:ListTileControlAffinity.leading,contentPadding:EdgeInsets.zero,
          title:const Text('记住密码'),subtitle:const Text('仅本机当前用户可解密'),value:savePassword,
          onChanged:busy||!remember?null:(v)=>setState(()=>savePassword=v==true)),
+       if(hasDevice)TextButton(onPressed:busy?null:removeTrust,child:const Text('清除本机信任标识')),
        if(stored)TextButton(onPressed:busy?null:forget,child:const Text('清除本机登录信息')),
      ],
+     if(second)CheckboxListTile(controlAffinity:ListTileControlAffinity.leading,
+       contentPadding:EdgeInsets.zero,title:const Text('信任当前设备'),
+       subtitle:const Text('仅限私人设备。记住地址、账号和设备标识，飞牛认可时免输验证码。'),
+       value:trust,onChanged:busy?null:(v)=>setState((){trust=v==true;if(trust)remember=true;})),
      const SizedBox(height:8),
      FilledButton(onPressed:busy?null:submit,child:Text(second?'验证':'登录')),
      if(!second)TextButton(onPressed:busy?null:preview,child:const Text('离线体验 · 无需账号')),
@@ -292,7 +316,7 @@ class _HomeState extends State<Home>{
            if(split)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
              Expanded(flex:6,child:inputs),const SizedBox(width:20),Expanded(flex:5,child:actions)])
            else ...[inputs,actions],
-           Text('0.10.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
+           Text('0.11.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
          ]))))));
  });
 
