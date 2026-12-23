@@ -22,4 +22,5 @@
 - [ ] Validate uploads, directory refresh, reversible moves, range support and handheld controls on authorized test hardware. PDF rendering pending.
 - [x] 0.9 read-only trends, disk diagnostics and application status. No additional write permissions.
 - [ ] Validate disk health field names, standby behavior and telemetry units on fnOS 1.2.1202.
-- [ ] v0.10.0 NAS game browser, versioned single-save backups, verified restore, handheld controls and offline tests.
+- [x] v0.10.0 NAS game browser, versioned single-save backups, verified restore, handheld controls and offline tests.
+- [ ] Verify game library access and single-save upload and restore with a disposable fixture on physical Gizlet and NAS.

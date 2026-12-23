@@ -39,3 +39,4 @@ Dev run 51019127399 passed both targets, Store and downloads. Reviewed synthetic
 Stable v0.9.0 35c9dee run 51020804880 Store published, Windows ZIP + checksums confirmed, Windows 54 and Linux 53 passed (1 skipped).
 0.10.0 uses existing confirmed upload and download permissions only. Snapshot before upload, SHA-256 in version name. No writes to a live NAS during development.
 Dev 51026204030 built. Reviewed synthetic 640x480 screenshots. Fixed filter glyph, added X/B action tests and snapshot integrity tests. Hardware and live NAS unverified.
+Dev 51215483349 passed both platforms and Store. 57 Windows tests including synthetic snapshot roundtrip, non-overwrite and corruption rejection. Dark 640x480 game list verified.
