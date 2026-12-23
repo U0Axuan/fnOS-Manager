@@ -29,7 +29,7 @@ class _GamesPageState extends State<GamesPage>{
   bool busy=false;
   Transfer? transfer;
   double? progress;
-  Directory? lastDir;
+  Directory? lastDir,lastSaveDir,lastSource;
   bool get demo=>widget.client==null;
   String get here=>trail.isEmpty?'':trail.last.path;
   File get bookmarks{
@@ -115,8 +115,10 @@ class _GamesPageState extends State<GamesPage>{
   Future<String?> choose(bool directory)async{
     final home=Platform.environment[Platform.isWindows?'USERPROFILE':'HOME'];
     if(home==null||home.isEmpty){setState(()=>status='本机用户目录不可用');return null;}
+    final previous=directory?(tab=='存档'?lastSaveDir:lastDir):lastSource;
+    final start=previous!=null&&previous.existsSync()?previous:Directory(home);
     return Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>LocalPicker(
-      start:directory?(lastDir??Directory(home)):Directory(home),directory:directory,saves:!directory)));
+      start:start,directory:directory,saves:!directory)));
   }
   Future<void> backup()async{
     if(busy||here.isEmpty)return;
@@ -130,7 +132,7 @@ class _GamesPageState extends State<GamesPage>{
       setState(()=>status='请选择原始存档，例如 .sav、.srm、.state、.dsv、.mcr 或 .dat');return;
     }
     if(!await confirm('备份存档','请先退出游戏。将此文件作为新版本上传，已有备份不变。\n\n本机  $path\nNAS  $here\n\n备份以普通文件保存，目录内其他用户可能有权读取。','确认上传')||!mounted)return;
-    setState((){busy=true;progress=null;status='正在生成存档快照';});
+    setState((){busy=true;lastSource=file.parent;progress=null;status='正在生成存档快照';});
     Directory? temp;
     bool done=false;
     try{
@@ -164,7 +166,7 @@ class _GamesPageState extends State<GamesPage>{
     final name=version?.original??item.name;
     if(!await confirm(title,'NAS  ${item.path}\n\n本机  $path${Platform.pathSeparator}$name\n\n${version==null?"":"校验通过后保存。"}同名文件自动编号，不覆盖原文件。','确认保存')||!mounted)return;
     final active=Transfer();
-    setState((){busy=true;transfer=active;lastDir=dir;status='正在获取下载地址';progress=null;});
+    setState((){busy=true;transfer=active;if(tab=='存档'){lastSaveDir=dir;}else{lastDir=dir;}status='正在获取下载地址';progress=null;});
     try{
       final uri=await widget.client!.downloadLink(item);
       void report(int n,int? size){
@@ -209,7 +211,7 @@ class _GamesPageState extends State<GamesPage>{
             ChoiceChip(label:Text(k),selected:k==tab,onSelected:busy?null:(_)=>switchTab(k))),
           if(tab=='游戏')PopupMenuButton<String>(enabled:!busy,tooltip:'平台筛选',onSelected:(s)=>setState(()=>filter=s),
             itemBuilder:(_)=>[for(final v in ['全部',...available])PopupMenuItem(value:v,child:Text(v))],
-            child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:12),child:Text('$filter ▾'))),
+            child:Padding(padding:const EdgeInsets.symmetric(horizontal:8,vertical:12),child:Row(mainAxisSize:MainAxisSize.min,children:[Text(filter),const Icon(Icons.arrow_drop_down,size:18)]))),
           Expanded(child:FilterBox('搜索当前目录',(s)=>setState(()=>query=s),key:ValueKey('$here/$tab/${identityHashCode(items)}'))),
         ]),
         const SizedBox(height:8),

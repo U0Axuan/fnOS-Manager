@@ -1,3 +1,4 @@
+import 'saves.dart';
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:gizlet_device_input/gizlet_device_input.dart';
@@ -21,7 +22,7 @@ class _LocalPickerState extends State<LocalPicker>{
     if(busy)return;
     setState((){busy=true;error='';});
     try{
-      final results=await next.list(followLinks:false).where((f)=>f is Directory||(!widget.directory&&f is File)).take(10001).toList();
+      final results=await next.list(followLinks:false).where((f)=>f is Directory||(!widget.directory&&f is File&&(!widget.saves||saveName(name(f))&&parseBackup(name(f))==null))).take(10001).toList();
       if(!mounted)return;
       if(results.length>10000){error='目录过大，请使用手动路径';return;}
       results.sort((a,b)=>(a is Directory)==(b is Directory)?a.path.toLowerCase().compareTo(b.path.toLowerCase()):a is Directory?-1:1);
