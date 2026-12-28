@@ -167,6 +167,7 @@ class _FilesPageState extends State<FilesPage>{
       setState((){loading=false;writing=false;pending=null;});
       await load([...trail]);
       if(notice.isEmpty)notice=widget.preview?'已模拟$op':'已提交$op，请核对目录';
+      if(op=="上传")store.log(notice);
     }catch(e){notice=e is FileProblem?e.message:'操作结果未确认，请刷新核对，勿重复提交';}
     finally{if(mounted)setState((){loading=false;writing=false;});}
   }

@@ -51,10 +51,12 @@ class Downloads extends ChangeNotifier{
   Transfer? active;
   Job? current;
   bool closed=false;
+  int unread=0;
   int bytes=0;
   bool get running=>active!=null;
   void log(String line){
     if(closed)return;
+    unread++;
     events.insert(0,'${DateTime.now().toString().substring(11,19)}  $line');
     if(events.length>50)events.removeLast();
     notifyListeners();
@@ -84,6 +86,7 @@ class Downloads extends ChangeNotifier{
     directory=dir;
     queue.add(Job(f,dir));write();notifyListeners();pump();
   }
+  void seen(){unread=0;notifyListeners();}
   void toggle(){if(active?.paused==true){active?.resume();}else{active?.pause();}notifyListeners();}
   void remove(Job job){
     if(job==current){active?.cancel();return;}
@@ -131,10 +134,16 @@ class Downloads extends ChangeNotifier{
     }
   }
   @override
-  void dispose(){write();closed=true;active?.cancel();super.dispose();}
+  void dispose(){
+    write();closed=true;active?.cancel();
+    if(index==null){for(final j in queue){discard(j);}}
+    super.dispose();
+  }
 }
 
-Future<void> showJobs(BuildContext context,Downloads store)=>showDialog<void>(context:context,builder:(ctx)=>
+Future<void> showJobs(BuildContext context,Downloads store)async{
+ store.seen();
+ await showDialog<void>(context:context,builder:(ctx)=>
  ListenableBuilder(listenable:store,builder:(_,child)=>AlertDialog(
   title:Text('任务与消息 · ${store.queue.length}'),content:SizedBox(width:520,height:260,child:ListView(children:[
    if(store.queue.isEmpty&&store.events.isEmpty)const Text('暂无任务或消息'),
@@ -150,3 +159,4 @@ Future<void> showJobs(BuildContext context,Downloads store)=>showDialog<void>(co
     ])),
    for(final line in store.events)Padding(padding:const EdgeInsets.symmetric(vertical:8),child:SelectableText(line)),
   ])),actions:[TextButton(autofocus:true,onPressed:()=>Navigator.pop(ctx),child:const Text('关闭'))])));
+}

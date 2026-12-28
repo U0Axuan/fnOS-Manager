@@ -25,8 +25,8 @@ class Dock extends StatelessWidget{
     final buttons=List<Widget>.generate(labels.length,(i){
       final icon=Icon(icons[i],size:20);
       final content=Column(mainAxisSize:MainAxisSize.min,children:[
-        if(i==4)ListenableBuilder(listenable:jobs,builder:(_,child)=>Badge.count(count:jobs.queue.length,
-          isLabelVisible:jobs.queue.isNotEmpty,child:icon))else icon,
+        if(i==4)ListenableBuilder(listenable:jobs,builder:(_,child)=>Badge.count(count:jobs.queue.length+jobs.unread,
+          isLabelVisible:jobs.queue.isNotEmpty||jobs.unread>0,child:icon))else icon,
         Text(i==2?'游戏资源':labels[i],style:const TextStyle(fontSize:12))]);
       final button=Tooltip(message:i==2?'游戏资源':i==4?'任务与消息':labels[i],child:TextButton(
         style:TextButton.styleFrom(backgroundColor:current==i?Theme.of(context).colorScheme.primaryContainer:null,

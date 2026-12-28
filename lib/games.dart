@@ -145,7 +145,7 @@ class _GamesPageState extends State<GamesPage>{
           validName(folder);
           if(!rows.any((r)=>r.folder&&r.name==folder)){
             if(!mounted||!await confirm('新建备份子目录','$parent/$folder','确认新建')||!mounted)throw const FileProblem('已停止');
-            await widget.client!.changeFile(FilePlan(Change.mkdir,parent,folder),(_,_) {});
+            await widget.client!.changeFile(FilePlan(Change.mkdir,parent,folder),(_) {});
           }
           parent='$parent/$folder';
           rows=await widget.client!.folder(parent);
