@@ -46,3 +46,4 @@ Dev 51273277627 passed Windows and Linux tests, ARM64 package, Store and downloa
 0.12 first stage. Shared queue across files, game resources and dashboard. New tests use loopback server. No live NAS access.
 Stage 2 connection preference compares device public key before submitting credentials. Opt-in Windows reconnect once on monitor loss. Adaptive navigation.
 Added nested incremental save comparison, per-item confirmations, shoulder navigation, verified ZIP download and synthetic tests.
+Dev 52272078611 passed Windows, Linux tests, ARM64 packaging and Store. Synthetic only. Reviewed preview screenshots. No multi-device management.

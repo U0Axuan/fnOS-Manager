@@ -26,4 +26,5 @@
 - [ ] Verify game library access and single-save upload and restore with a disposable fixture on physical Gizlet and NAS.
 - [x] 0.11.0 server-managed device trust. Verify account isolation, opt-out, expiry and profile protection.
 - [ ] Validate trust across restarts and server revocation on fnOS 1.2.1202.
-- [ ] 0.12 single-device background queue, safe recovery, folders, connection resilience, navigation and utilities.
+- [x] 0.12 single-device background queue, safe recovery, folders, connection resilience, navigation and utilities.
+- [ ] Real single-NAS TLS alternate route, Windows package, physical shoulder buttons and long transfers need hardware verification.
