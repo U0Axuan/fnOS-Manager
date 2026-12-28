@@ -1,3 +1,4 @@
+import 'package:crypto/crypto.dart' as digest;
 import 'file_ops.dart';
 import 'center.dart';
 import 'transfer.dart';
@@ -68,6 +69,7 @@ class Client {
  Uint8List? _key;
  String? _challenge;
  late final RSAPublicKey _rsa;
+ String get identity=>digest.sha256.convert(utf8.encode('${_rsa.modulus}:${_rsa.exponent}')).toString();
  late final String _si;
  String _did=base64UrlEncode(randomBytes(30));
  String get deviceId=>_did;

@@ -44,3 +44,4 @@ Stable v0.10.0 c298ace run 51217098868 verified published, portable ZIP and chec
 0.11.0 uses native isTrustedDevice and a per-profile did only after successful login. Never stores OTP or session. No live credentials used.
 Dev 51273277627 passed Windows and Linux tests, ARM64 package, Store and downloads. Synthetic login only. Hardware verification pending.
 0.12 first stage. Shared queue across files, game resources and dashboard. New tests use loopback server. No live NAS access.
+Stage 2 connection preference compares device public key before submitting credentials. Opt-in Windows reconnect once on monitor loss. Adaptive navigation.

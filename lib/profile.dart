@@ -63,6 +63,8 @@ class Profiles {
     final bytes = f.readAsBytesSync();
     final map = jsonDecode(utf8.decode(Platform.isWindows ? _crypt(bytes,false) : bytes)) as Map;
     return {'address': origin(map['address'] as String), 'user': map['user'] as String,
+      if(map['lan'] is String&&map['key'] is String)...{'lan':map['lan'] as String,'key':map['key'] as String},
+      if(map['auto']==true)'auto':'yes',
       if(validDeviceId(map['did']) && (Platform.isWindows || (f.statSync().mode & 63)==0))'did':map['did'] as String,
       'password': Platform.isWindows ? (map['password'] as String? ?? '') : ''};
   }
@@ -73,10 +75,12 @@ class Profiles {
     return saved['did'];
   }
 
-  void save(String address, String user, String password,{String? did}) {
+  void save(String address, String user, String password,{String? did,String? lan,String? key,bool auto=false}) {
     if(did!=null&&!validDeviceId(did))throw const FormatException();
     final bytes = utf8.encode(jsonEncode({'address':origin(address),'user':user,
       if(did!=null)'did':did,
+      if(lan!=null&&key!=null)...{'lan':origin(lan),'key':key},
+      if(auto&&Platform.isWindows&&password.isNotEmpty)'auto':true,
       if (Platform.isWindows && password.isNotEmpty) 'password':password}));
     final payload = Platform.isWindows ? _crypt(bytes,true) : bytes;
     final f = file;

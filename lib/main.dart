@@ -1,3 +1,5 @@
+import 'dock.dart';
+import 'routes.dart';
 import 'jobs.dart';
 import 'games.dart';
 import 'monitor.dart';
@@ -126,17 +128,26 @@ class _HomeState extends State<Home>{
      setState((){stored=false;hasDevice=false;trust=false;savePassword=false;remember=false;warning='';status='已清除本机登录信息';});
    }catch(_){setState(()=>warning='清除失败，请检查本机文件权限');}
  }
+ Map<String,String>? matching(){
+   try{
+     final s=profiles.load();
+     if(remember&&s!=null&&s['address']==origin(address.text)&&s['user']==user.text.trim())return s;
+   }catch(_){}
+   return null;
+ }
  void removeTrust(){
    try{
      final record=profiles.load();
-     if(record!=null)profiles.save(record['address']!,record['user']!,record['password']!);
+     if(record!=null)profiles.save(record['address']!,record['user']!,record['password']!,lan:record['lan'],key:record['key'],auto:record['auto']=='yes');
      setState((){hasDevice=false;trust=false;status='已清除本机信任标识，服务器授权请在飞牛端管理';});
    }catch(_){setState(()=>warning='清除失败，请检查本机存储权限');}
  }
  void persist(Client c){
    try{
      if(remember){
+       final old=matching();
        profiles.save(address.text,user.text.trim(),savePassword?password.text:'',
+         lan:old?['lan'],key:old?['key'],auto:old?['auto']=='yes',
          did:trust&&!c.trustDeclined?c.deviceId:null);
      }else{profiles.clear();}
      stored=remember;hasDevice=remember&&trust&&!c.trustDeclined;
@@ -153,7 +164,7 @@ class _HomeState extends State<Home>{
    if(second && !RegExp(r'^[0-9]{6}$').hasMatch(otp.text)){setState(()=>status='请输入六位验证码');return;}
    if(!second && (user.text.trim().isEmpty||password.text.isEmpty)){setState(()=>status='请填写用户名和密码');return;}
    setState((){busy=true;status=second?'正在验证…':'正在连接…';});
-   final c=client??=widget.createClient?.call()??Client();
+   var c=client??=widget.createClient?.call()??Client();
    try{
      if(!second){
        address.text=origin(address.text);
@@ -163,7 +174,9 @@ class _HomeState extends State<Home>{
        }
        trust=id!=null;
        if(id!=null)c.useDevice(id);
-       await c.open(address.text);
+       final connected=await preferred(c,address.text,matching(),id);
+       if(!mounted||client!=c){connected.close();return;}
+       if(connected!=c){c.close();client=c=connected;}
      }
      if(!mounted||client!=c)return;
      c.requestTrust=second&&trust;
@@ -186,6 +199,19 @@ class _HomeState extends State<Home>{
      }
    }
  }
+ bool recovering=false;
+ Future<void> lost(String message)async{
+   final settings=matching();
+   final again=!recovering&&settings?['auto']=='yes'&&settings!['password']!.isNotEmpty;
+   reset(message);
+   if(!again||!mounted)return;
+   recovering=true;
+   try{
+     password.text=settings['password']!;
+     await submit();
+     if(mounted&&online)downloads?.log('连接已恢复，请手动恢复未完成的下载');
+   }finally{recovering=false;}
+ }
  Future<void> refresh()async{
    final c=client;
    if(!online||busy||c==null)return;
@@ -202,11 +228,11 @@ class _HomeState extends State<Home>{
        if(value.isEmpty){failed=true;value='未识别到可显示的字段';}
        if(!failed&&r!=null)frame[e.key]=r;
      }on TimeoutException{
-       if(mounted&&client==c)reset('设备响应超时，请重新连接');
+       if(mounted&&client==c)await lost('设备响应超时，请重新连接');
        return;
      }catch(_){failed=true;value='读取失败';}
      if(!mounted||c!=client)return;
-     if(c.closed){reset('连接已断开，请重新登录');return;}
+     if(c.closed){await lost('连接已断开，请重新登录');return;}
      setState((){if(failed){failures.add(e.key);}else{failures.remove(e.key);}data[e.key]=value;readings[e.key]=current;});
    }
    final old=monitor.alerts();
@@ -236,8 +262,41 @@ class _HomeState extends State<Home>{
       autofocus:Platform.isLinux && (t==address||t==otp),
       tooltip:'输入$label',icon:const Icon(Icons.keyboard_outlined),
       onPressed:busy?null:()=>keypad(t,label,hidden)))));
+ Future<void> settings(BuildContext ctx)async{
+   if(demo){await showDialog<void>(context:ctx,builder:(c)=>AlertDialog(title:const Text('离线体验'),
+     content:const Text('登录后可设置优先连接地址。Ctrl + 1 至 6 切换入口，L1、R1 切换主页面。'),
+     actions:[TextButton(onPressed:()=>Navigator.pop(c),child:const Text('关闭'))]));return;}
+   await showDialog<void>(context:ctx,builder:(_)=>ConnectionOptions(profiles,client!));
+ }
+ Future<void> navigate(int i)async{
+   if(!online||busy)return;
+   timer?.cancel();
+   int? next=i;
+   while(mounted&&online&&next!=null&&next!=0){
+     final selected=next;
+     if(selected==4){await showJobs(context,downloads!);break;}
+     if(selected==5){await settings(context);break;}
+     next=await Navigator.push<int>(context,MaterialPageRoute(builder:(ctx){
+       final content=switch(selected){
+         1=>FilesPage(downloads:downloads,client:client,preview:demo),
+         2=>GamesPage(downloads:downloads,client:client,profiles:profiles,account:user.text.trim()),
+         _=>AppsPage(client:client,preview:demo)
+       };
+       return Dock(content,selected,(dest){
+         if(dest==4){showJobs(ctx,downloads!);return;}
+         if(dest==5){settings(ctx);return;}
+         if(dest!=selected)Navigator.maybePop(ctx,dest);
+       },downloads!);
+     }));
+   }
+   if(mounted&&online)schedule();
+ }
  @override
- Widget build(BuildContext context)=>Actions(actions:{
+ Widget build(BuildContext context){
+   final page=screen();
+   return online?Dock(page,0,navigate,downloads!):page;
+ }
+ Widget screen()=>Actions(actions:{
    GizletButtonIntent:CallbackAction<GizletButtonIntent>(onInvoke:(intent){
      if(intent.button==GizletButton.b && (online||second||busy)){leave();return true;}
      if(intent.button==GizletButton.start&&!busy&&!online){submit();return true;}
@@ -251,33 +310,10 @@ class _HomeState extends State<Home>{
  ]),actions:[
  if(Platform.isWindows && !second && !busy)IconButton(tooltip:'更新频道',icon:const Icon(Icons.system_update_alt),
    onPressed:()=>showDialog<void>(context:context,builder:(_)=>Updates(profiles))),
- if(online&&downloads!=null)ListenableBuilder(listenable:downloads!,builder:(_,child){
-   final jobs=downloads!;
-   return IconButton(tooltip:'任务与消息',onPressed:()=>showJobs(context,jobs),
-     icon:Badge.count(count:jobs.queue.length,isLabelVisible:jobs.queue.isNotEmpty,child:const Icon(Icons.downloading)));
- }),
  if(online)IconButton(tooltip:'系统升级',icon:const Icon(Icons.system_security_update_good),
    onPressed:busy?null:()async{
      timer?.cancel();
      await showDialog<void>(context:context,builder:(_)=>Maintenance(client));
-     if(mounted&&online)schedule();
-   }),
- if(online)IconButton(tooltip:'游戏资源',icon:const Icon(Icons.sports_esports_outlined),
-   onPressed:busy?null:()async{
-     timer?.cancel();
-     await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>GamesPage(downloads:downloads,client:client,profiles:profiles,account:user.text.trim())));
-     if(mounted&&online)schedule();
-   }),
- if(online)TextButton.icon(label:const Text('应用'),icon:const Icon(Icons.apps_rounded),
-   onPressed:busy?null:()async{
-     timer?.cancel();
-     await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>AppsPage(client:client,preview:demo)));
-     if(mounted&&online)schedule();
-   }),
- if(online)TextButton.icon(label:const Text('文件'),icon:const Icon(Icons.folder_outlined),
-   onPressed:busy?null:()async{
-     timer?.cancel();
-     await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>FilesPage(downloads:downloads,client:client,preview:demo)));
      if(mounted&&online)schedule();
    }),
  if(online&&!demo)PopupMenuButton<int>(
