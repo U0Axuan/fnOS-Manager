@@ -1,3 +1,4 @@
+import 'jobs.dart';
 import 'games.dart';
 import 'monitor.dart';
 import 'maintenance.dart';
@@ -63,7 +64,13 @@ class _HomeState extends State<Home>{
  String group='概览';
  bool demo=false;
  int interval=30;
+ Downloads? downloads;
  final monitor=Monitor();
+ void initJobs(){
+   File? index;
+   try{if(!demo&&remember)index=jobIndex(profiles.file.parent,address.text,user.text.trim());}catch(_){}
+   downloads=Downloads(client,index);
+ }
  final failures=<String>{};
  void preview(){
    monitor.demo(demoData);
@@ -72,7 +79,7 @@ class _HomeState extends State<Home>{
      data[e.key]=summary(e.value);
      readings[e.key]=reading(e.key,e.value);
    }
-   setState((){demo=true;online=true;status='模拟数据 · 未连接 NAS';});
+   setState((){demo=true;initJobs();online=true;status='模拟数据 · 未连接 NAS';});
  }
  void schedule(){
    timer?.cancel();
@@ -138,7 +145,7 @@ class _HomeState extends State<Home>{
  }
  Timer? timer;
  void reset([String message='']){
-   trust=false;monitor.clear();demo=false;group='概览';failures.clear();timer?.cancel();client?.close();client=null;password.clear();otp.clear();data.clear();readings.clear();
+   downloads?.dispose();downloads=null;trust=false;monitor.clear();demo=false;group='概览';failures.clear();timer?.cancel();client?.close();client=null;password.clear();otp.clear();data.clear();readings.clear();
    if(mounted)setState((){online=false;second=false;busy=false;status=message;});
  }
  Future<void> submit()async{
@@ -162,7 +169,7 @@ class _HomeState extends State<Home>{
      c.requestTrust=second&&trust;
      final ok=await c.login(user.text.trim(),password.text,otp:second?otp.text:null);
      if(!mounted||client!=c)return;
-     if(ok){persist(c);password.clear();}else{trust=false;}
+     if(ok){persist(c);initJobs();password.clear();}else{trust=false;}
      otp.clear();
      setState((){second=!ok;online=ok;busy=false;status=ok?'':'请输入身份验证器中的六位验证码';});
      if(ok){
@@ -202,11 +209,13 @@ class _HomeState extends State<Home>{
      if(c.closed){reset('连接已断开，请重新登录');return;}
      setState((){if(failed){failures.add(e.key);}else{failures.remove(e.key);}data[e.key]=value;readings[e.key]=current;});
    }
+   final old=monitor.alerts();
    monitor.add(frame,interval);
+   for(final a in monitor.alerts()){if(!old.contains(a))downloads?.log(a);}
    setState((){busy=false;status='上次查询 ${TimeOfDay.now().format(context)}';});
  }
  @override
- void dispose(){timer?.cancel();client?.close();for(final t in [address,user,password,otp]){t.dispose();}super.dispose();}
+ void dispose(){downloads?.dispose();timer?.cancel();client?.close();for(final t in [address,user,password,otp]){t.dispose();}super.dispose();}
  Widget destination()=>ValueListenableBuilder<TextEditingValue>(
    valueListenable:address,
    builder:(_,input,child){
@@ -242,6 +251,11 @@ class _HomeState extends State<Home>{
  ]),actions:[
  if(Platform.isWindows && !second && !busy)IconButton(tooltip:'更新频道',icon:const Icon(Icons.system_update_alt),
    onPressed:()=>showDialog<void>(context:context,builder:(_)=>Updates(profiles))),
+ if(online&&downloads!=null)ListenableBuilder(listenable:downloads!,builder:(_,child){
+   final jobs=downloads!;
+   return IconButton(tooltip:'任务与消息',onPressed:()=>showJobs(context,jobs),
+     icon:Badge.count(count:jobs.queue.length,isLabelVisible:jobs.queue.isNotEmpty,child:const Icon(Icons.downloading)));
+ }),
  if(online)IconButton(tooltip:'系统升级',icon:const Icon(Icons.system_security_update_good),
    onPressed:busy?null:()async{
      timer?.cancel();
@@ -251,7 +265,7 @@ class _HomeState extends State<Home>{
  if(online)IconButton(tooltip:'游戏资源',icon:const Icon(Icons.sports_esports_outlined),
    onPressed:busy?null:()async{
      timer?.cancel();
-     await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>GamesPage(client:client,profiles:profiles,account:user.text.trim())));
+     await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>GamesPage(downloads:downloads,client:client,profiles:profiles,account:user.text.trim())));
      if(mounted&&online)schedule();
    }),
  if(online)TextButton.icon(label:const Text('应用'),icon:const Icon(Icons.apps_rounded),
@@ -263,7 +277,7 @@ class _HomeState extends State<Home>{
  if(online)TextButton.icon(label:const Text('文件'),icon:const Icon(Icons.folder_outlined),
    onPressed:busy?null:()async{
      timer?.cancel();
-     await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>FilesPage(client:client,preview:demo)));
+     await Navigator.push<void>(context,MaterialPageRoute(builder:(_)=>FilesPage(downloads:downloads,client:client,preview:demo)));
      if(mounted&&online)schedule();
    }),
  if(online&&!demo)PopupMenuButton<int>(
@@ -316,7 +330,7 @@ class _HomeState extends State<Home>{
            if(split)Row(crossAxisAlignment:CrossAxisAlignment.start,children:[
              Expanded(flex:6,child:inputs),const SizedBox(width:20),Expanded(flex:5,child:actions)])
            else ...[inputs,actions],
-           Text('0.11.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
+           Text('0.12.0 · 登录成功后更新本机记录，验证码不保存',style:theme.textTheme.bodySmall,textAlign:TextAlign.center),
          ]))))));
  });
 

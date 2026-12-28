@@ -1,3 +1,4 @@
+import 'jobs.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:crypto/crypto.dart';
@@ -13,7 +14,8 @@ import 'transfer.dart';
 import 'ui.dart';
 
 class GamesPage extends StatefulWidget{
-  const GamesPage({super.key,required this.client,required this.profiles,required this.account});
+  const GamesPage({super.key,this.downloads,required this.client,required this.profiles,required this.account});
+  final Downloads? downloads;
   final Client? client;
   final Profiles profiles;
   final String account;
@@ -165,6 +167,13 @@ class _GamesPageState extends State<GamesPage>{
     final dir=Directory(path);
     final name=version?.original??item.name;
     if(!await confirm(title,'NAS  ${item.path}\n\n本机  $path${Platform.pathSeparator}$name\n\n${version==null?"":"校验通过后保存。"}同名文件自动编号，不覆盖原文件。','确认保存')||!mounted)return;
+    if(version==null&&widget.downloads!=null){
+      try{
+        widget.downloads!.add(item,path);
+        setState((){lastDir=dir;status='已加入后台下载队列';});
+      }catch(e){setState(()=>status='请检查下载队列和保存目录');}
+      return;
+    }
     final active=Transfer();
     setState((){busy=true;transfer=active;if(tab=='存档'){lastSaveDir=dir;}else{lastDir=dir;}status='正在获取下载地址';progress=null;});
     try{
@@ -195,6 +204,7 @@ class _GamesPageState extends State<GamesPage>{
       })
     },child:PopScope(canPop:!busy,child:Scaffold(
       appBar:AppBar(title:Text(demo?'游戏资源 · 离线':'游戏资源'),actions:[
+        if(widget.downloads!=null)IconButton(tooltip:'任务与消息',onPressed:()=>showJobs(context,widget.downloads!),icon:const Icon(Icons.downloading)),
         IconButton(tooltip:'收藏目录',onPressed:busy?null:favorites,icon:const Icon(Icons.bookmarks_outlined)),
         IconButton(tooltip:pins.contains(here)?'取消收藏':'收藏当前目录',onPressed:busy||here.isEmpty?null:pin,
           icon:Icon(pins.contains(here)?Icons.star:Icons.star_border)),

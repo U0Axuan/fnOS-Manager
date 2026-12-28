@@ -105,9 +105,9 @@ class Transfer {
     return save(read(uri,item),dir,item.name,item.size,progress);
   }
 
-  Stream<List<int>> read(Uri uri,NasItem item)async*{
-    int offset=0,retries=0;
-    String? tag;
+  Stream<List<int>> read(Uri uri,NasItem item,{int offset=0,String? tag,void Function(String)? onTag})async*{
+    int retries=0;
+    if(offset>0&&(tag==null||item.size==null||offset>=item.size!))throw const FileProblem('无法续传');
     int? total=item.size;
     while(true){
       await ready();
@@ -125,6 +125,7 @@ class Transfer {
         if(offset==0){
           if(res.statusCode!=200)throw FileProblem('下载失败（HTTP ${res.statusCode}），请刷新后重试');
           if(etag!=null&&etag.startsWith('"')&&etag.endsWith('"'))tag=etag;
+          if(tag!=null)onTag?.call(tag);
           if(res.contentLength>=0)total??=res.contentLength;
         }else if(res.statusCode!=206||etag!=tag||
           res.headers.value('content-range')!='bytes $offset-${total!-1}/$total'){
@@ -155,15 +156,20 @@ class Transfer {
     }
   }
 
-  Future<File> save(Stream<List<int>> stream,Directory dir,String name,int? size,void Function(int,int?) progress)async{
+  Future<File> save(Stream<List<int>> stream,Directory dir,String name,int? size,void Function(int,int?) progress,{File? checkpoint,int start=0})async{
     check();
     final safe=localName(name);
     await dir.create(recursive:true);
-    final temp=await dir.createTemp('.fnos-');
-    final partial=File('${temp.path}/data.part');
+    final temp=checkpoint==null?await dir.createTemp('.fnos-'):null;
+    final partial=checkpoint??File('${temp!.path}/data.part');
+    if(checkpoint!=null){
+      if(start==0){await partial.create(exclusive:true);}
+      else if(await FileSystemEntity.type(partial.path,followLinks:false)!=FileSystemEntityType.file||
+        await partial.length()!=start){throw const FileProblem('临时文件已改变');}
+    }
     try{
-      final handle=await partial.open(mode:FileMode.write);
-      int count=0;
+      final handle=await partial.open(mode:start==0?FileMode.write:FileMode.append);
+      int count=start;
       final clock=Stopwatch()..start();
       try{
         await for(final chunk in stream){
@@ -190,6 +196,6 @@ class Transfer {
         }catch(_){if(await partial.exists())await dest.delete();rethrow;}
       }
       throw const FileProblem('同名文件过多，请更换目录');
-    }finally{if(await temp.exists())await temp.delete(recursive:true);}
+    }finally{if(temp!=null&&await temp.exists())await temp.delete(recursive:true);}
   }
 }

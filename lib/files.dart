@@ -1,3 +1,4 @@
+import 'jobs.dart';
 import 'local_picker.dart';
 import 'file_ops.dart';
 import 'preview.dart';
@@ -13,7 +14,8 @@ import 'transfer.dart';
 import 'metrics.dart';
 
 class FilesPage extends StatefulWidget{
-  const FilesPage({super.key,required this.client,required this.preview});
+  const FilesPage({super.key,this.downloads,required this.client,required this.preview});
+  final Downloads? downloads;
   final Client? client;
   final bool preview;
   @override
@@ -26,18 +28,25 @@ class _FilesPageState extends State<FilesPage>{
   List<NasItem> items=[];
   bool loading=false;
   String notice='',query='';
-  Transfer? task;
-  int received=0;
-  int? total;
-  String target='';
+  late final Downloads store=widget.downloads??Downloads(widget.client);
+  void changed(){if(mounted)setState((){});}
+  void jobs()=>showJobs(context,store);
+  Future<void> places()async{
+    final path=await showDialog<String>(context:context,builder:(ctx)=>AlertDialog(
+      title:const Text('常用目录'),content:SizedBox(width:460,height:210,child:ListView(children:[
+        if(store.pinned.isEmpty&&store.recent.isEmpty)const Text('进入目录后可点击星标收藏'),
+        for(final p in {...store.pinned,...store.recent})ListTile(leading:Icon(store.pinned.contains(p)?Icons.star:Icons.history),
+          title:Text(p),onTap:()=>Navigator.pop(ctx,p))
+      ])),actions:[TextButton(onPressed:()=>Navigator.pop(ctx),child:const Text('关闭'))]));
+    if(!mounted||path==null)return;
+    final parts=path.split('/');
+    await load([for(int i=2;i<parts.length;i++)NasItem(parts[i],parts.take(i+1).join('/'),true,null)]);
+  }
   String directory='';
   bool get locked=>loading||writing;
-  void updateJobs(VoidCallback action){setState(action);changes.value++;}
   String get here=>trail.isEmpty?'':trail.last.path;
   NasItem? pending;
   bool moving=false;
-  final waiting=<({NasItem file,String dir})>[];
-  final history=<String>[];
   Transfer? viewing;
   final demoFolders=<String,List<NasItem>>{};
   bool writing=false;
@@ -190,11 +199,13 @@ class _FilesPageState extends State<FilesPage>{
     super.initState();
     final home=Platform.environment[Platform.isWindows?'USERPROFILE':'HOME'];
     if(home!=null&&home.isNotEmpty)directory=Directory('$home/Downloads/fnOS').absolute.path;
+    store.addListener(changed);
+    if(store.directory.isNotEmpty)directory=store.directory;
     if(widget.preview)demoFolders['vol1/1/demo']=[NasItem('示例文件.txt','vol1/1/demo/示例文件.txt',false,sample.length)];
     load([]);
   }
   @override
-  void dispose(){viewing?.cancel();task?.cancel();changes.dispose();super.dispose();}
+  void dispose(){viewing?.cancel();store.removeListener(changed);if(widget.downloads==null)store.dispose();super.dispose();}
   String error(Object e)=>e is FileProblem?e.message:
     e is TimeoutException?'请求超时，请重试':
     e is SocketException?'网络中断，请重试':
@@ -209,7 +220,7 @@ class _FilesPageState extends State<FilesPage>{
       if(!mounted)return;
       trail..clear()..addAll(next);
       query='';
-      items=list;
+      items=list;store.visit(here);
     }catch(e){notice=error(e);}
     finally{if(mounted)setState(()=>loading=false);}
   }
@@ -225,7 +236,7 @@ class _FilesPageState extends State<FilesPage>{
         Text(file.name),const SizedBox(height:16),
         TextFormField(initialValue:directory,onChanged:(v)=>path=v,
           decoration:const InputDecoration(labelText:'保存文件夹（绝对路径）')),
-        const SizedBox(height:10),const Text('同名文件自动编号，离开文件页将取消下载。')
+        const SizedBox(height:10),const Text('同名文件自动编号，返回首页后继续下载。')
       ]),
       actions:[TextButton(autofocus:true,onPressed:()=>Navigator.pop(ctx),child:const Text('取消')),
         FilledButton(onPressed:()=>Navigator.pop(ctx,path.trim()),child:const Text('保存'))]));
@@ -236,49 +247,9 @@ class _FilesPageState extends State<FilesPage>{
       return;
     }
     directory=selected;
-    updateJobs(()=>waiting.add((file:file,dir:selected)));
-    pumpQueue();
+    try{store.add(file,selected);setState(()=>notice='已加入下载队列');}
+    catch(e){setState(()=>notice=error(e));}
   }
-  Future<void> pumpQueue()async{
-    if(task!=null||waiting.isEmpty||!mounted)return;
-    final job=waiting.removeAt(0),transfer=Transfer();
-    final file=job.file;
-    updateJobs((){task=transfer;target=file.name;received=0;total=file.size;notice='';});
-    void report(int n,int? length){
-      if(mounted)updateJobs((){received=n;total=length;});
-    }
-    String result;
-    try{
-      final dir=Directory(job.dir);
-      final saved=widget.preview?
-        await transfer.save(Stream.value(sample),dir,file.name,file.size,report):
-        await transfer.fetch(await widget.client!.downloadLink(file),file,dir,report);
-      result='已保存到 ${saved.path}';
-    }catch(e){result=transfer.cancelled?'已取消 ${file.name}':'${file.name} · ${error(e)}';}
-    if(!mounted)return;
-    updateJobs((){
-      task=null;
-      history.insert(0,result);
-      if(history.length>30)history.removeLast();
-      if(!loading)notice=result;
-    });
-    pumpQueue();
-  }
-  final changes=ValueNotifier<int>(0);
-  void jobs()=>showDialog<void>(context:context,builder:(ctx)=>ValueListenableBuilder<int>(
-    valueListenable:changes,builder:(_,v,child)=>AlertDialog(title:const Text('下载队列'),
-    content:SizedBox(width:480,height:240,child:ListView(children:[
-      if(task!=null)ListTile(title:Text(target),subtitle:Text('${task!.paused?"已暂停":"下载中"} · ${capacity(received)}'),
-        trailing:Wrap(children:[
-          IconButton(tooltip:task!.paused?'继续':'暂停',onPressed:()=>updateJobs((){
-            if(task!.paused){task!.resume();}else{task!.pause();}
-          }),icon:Icon(task!.paused?Icons.play_arrow:Icons.pause)),
-          IconButton(tooltip:'取消下载',onPressed:task!.cancel,icon:const Icon(Icons.close))])),
-      for(final job in waiting)ListTile(title:Text(job.file.name),subtitle:const Text('等待中'),
-        trailing:IconButton(tooltip:'移出队列',onPressed:()=>updateJobs(()=>waiting.remove(job)),icon:const Icon(Icons.remove_circle_outline))),
-      if(history.isEmpty&&task==null&&waiting.isEmpty)const Text('暂无下载任务'),
-      for(final line in history)Padding(padding:const EdgeInsets.all(8),child:SelectableText(line)),
-    ])),actions:[TextButton(autofocus:true,onPressed:()=>Navigator.pop(ctx),child:const Text('关闭'))])));
   @override
   Widget build(BuildContext context){
     final filtered=items.where((x)=>x.name.toLowerCase().contains(query)).toList();
@@ -288,17 +259,13 @@ class _FilesPageState extends State<FilesPage>{
       if(locked)return true; if(trail.isEmpty){Navigator.maybePop(context);return true;}else{up();}
       return true;
     })
-  },child:PopScope(canPop:!writing&&task==null,onPopInvokedWithResult:(popped,result)async{
-    if(popped||writing||task==null)return;
-    if(await showDialog<bool>(context:context,builder:(ctx)=>AlertDialog(title:const Text('离开并取消全部下载？'),actions:[
-      TextButton(autofocus:true,onPressed:()=>Navigator.pop(ctx,false),child:const Text('继续下载')),
-      TextButton(onPressed:()=>Navigator.pop(ctx,true),child:const Text('取消并离开'))]))==true&&context.mounted){
-      waiting.clear();task?.cancel();Navigator.pop(context);
-    }
-  },child:Scaffold(
+  },child:PopScope(canPop:!writing,child:Scaffold(
     appBar:AppBar(title:Text(widget.preview?'文件 · 离线预览':'我的文件'),actions:[
-      IconButton(tooltip:'下载队列',onPressed:jobs,icon:Badge.count(count:waiting.length+(task==null?0:1),
-        isLabelVisible:task!=null,child:const Icon(Icons.downloading))),
+      IconButton(tooltip:'常用目录',onPressed:locked?null:places,icon:const Icon(Icons.bookmarks_outlined)),
+      if(here.isNotEmpty)IconButton(tooltip:'收藏或取消收藏',onPressed:locked?null:()=>setState(()=>store.visit(here,pin:true)),
+        icon:Icon(store.pinned.contains(here)?Icons.star:Icons.star_border)),
+      IconButton(tooltip:'下载队列',onPressed:jobs,icon:Badge.count(count:store.queue.length,
+        isLabelVisible:store.queue.isNotEmpty,child:const Icon(Icons.downloading))),
       if(here.isNotEmpty&&trail.last.name!=recycle)...[
         IconButton(tooltip:'新建文件夹',onPressed:locked?null:()=>action('新建文件夹'),icon:const Icon(Icons.create_new_folder_outlined)),
         IconButton(tooltip:'上传',onPressed:locked?null:()=>action('上传'),icon:const Icon(Icons.upload_file))],
@@ -316,11 +283,8 @@ class _FilesPageState extends State<FilesPage>{
       if(loading)const LinearProgressIndicator(),
       if(notice.isNotEmpty)ConstrainedBox(constraints:BoxConstraints(maxHeight:MediaQuery.sizeOf(context).height*.18),
         child:SingleChildScrollView(child:Notice(notice,selectable:true,error:!notice.startsWith('已')))),
-      if(task!=null&&pending==null)ListTile(onTap:jobs,title:Text(target,maxLines:1,overflow:TextOverflow.ellipsis),
-        subtitle:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
-          Text('${capacity(received)} / ${total==null?'未知':capacity(total!)}'),
-          LinearProgressIndicator(value:(total??0)>0?received/total!:null)]),
-        trailing:TextButton(onPressed:task!.cancel,child:const Text('取消下载'))),
+      if(store.current!=null&&pending==null)ListTile(onTap:jobs,title:Text(store.current!.file.name,maxLines:1,overflow:TextOverflow.ellipsis),
+        subtitle:Text('已下载 ${capacity(store.bytes)} · 点击管理任务')),
       if(!loading&&filtered.isEmpty&&notice.isEmpty)Notice(query.isEmpty?'此目录为空':'没有匹配的文件，请更换关键词'),
       Expanded(child:Card(clipBehavior:Clip.antiAlias,child:ListView.separated(
         separatorBuilder:(_,index)=>const Divider(height:1,indent:66),
