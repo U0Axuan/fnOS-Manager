@@ -1,3 +1,4 @@
+import 'dock.dart';
 import 'jobs.dart';
 import 'dart:convert';
 import 'dart:io';
@@ -122,6 +123,54 @@ class _GamesPageState extends State<GamesPage>{
     return Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>LocalPicker(
       start:start,directory:directory,saves:!directory)));
   }
+  Future<void> batch()async{
+    if(busy||here.isEmpty)return;
+    if(demo){await confirm('目录增量备份','选择本机存档目录，逐个对比最近版本。演示模式不会读取本机文件。','知道了');return;}
+    final path=await choose(true);
+    if(!mounted||path==null)return;
+    setState((){busy=true;status='扫描存档目录…';progress=null;});
+    int sent=0,skipped=0;
+    String message='';
+    try{
+      final files=await scanSaves(Directory(path));
+      if(files.isEmpty)throw const FileProblem('没有支持的存档文件');
+      if(!mounted)return;
+      if(!await confirm('备份 ${files.length} 个候选存档','请退出游戏。将对比 NAS 中同路径的最近版本。变更逐项确认，取消将停止后续操作。\n$path\n→ $here','开始对比'))return;
+      for(final file in files){
+        if(!mounted)return;
+        final relative=file.path.substring(path.length).split(Platform.pathSeparator).where((v)=>v.isNotEmpty).toList();
+        String parent=here;
+        var rows=await widget.client!.folder(parent);
+        for(final folder in relative.take(relative.length-1)){
+          validName(folder);
+          if(!rows.any((r)=>r.folder&&r.name==folder)){
+            if(!mounted||!await confirm('新建备份子目录','$parent/$folder','确认新建')||!mounted)throw const FileProblem('已停止');
+            await widget.client!.changeFile(FilePlan(Change.mkdir,parent,folder),(_,_) {});
+          }
+          parent='$parent/$folder';
+          rows=await widget.client!.folder(parent);
+        }
+        final temp=await Directory.systemTemp.createTemp('fnos-batch-');
+        try{
+          final plan=await snapshotSave(file,temp,parent,DateTime.now());
+          if(sameLatest(rows,plan.argument,plan.size!)){skipped++;continue;}
+          if(!mounted||!await confirm('上传存档新版本','${file.path}\n→ $parent\n${capacity(plan.size!)}','确认上传')||!mounted)throw const FileProblem('已停止');
+          await widget.client!.changeFile(plan,(n){
+            if(mounted)setState((){progress=n/plan.size!;status='正在备份 ${relative.last}';});
+          });
+          sent++;
+        }finally{await temp.delete(recursive:true);}
+      }
+    }catch(e){message=e is FileProblem?e.message:'目录备份中断，请刷新核对';}
+    finally{
+      if(mounted){
+        setState((){busy=false;progress=null;});
+        final result='备份 $sent 项 · 未变更 $skipped 项  $message';
+        widget.downloads?.log(result);
+        await load([...trail],message:result);
+      }
+    }
+  }
   Future<void> backup()async{
     if(busy||here.isEmpty)return;
     if(demo){
@@ -151,6 +200,7 @@ class _GamesPageState extends State<GamesPage>{
       if(mounted)setState((){busy=false;progress=null;});
     }
     if(done&&mounted){
+      widget.downloads?.log('存档备份完成');
       switchTab('存档');
       await load([...trail],message:'已备份，NAS 目录已核对文件大小');
     }
@@ -197,6 +247,7 @@ class _GamesPageState extends State<GamesPage>{
     final list=[...folders,...files].where((e)=>e.name.toLowerCase().contains(query)).toList();
     return Actions(actions:{
       GizletButtonIntent:CallbackAction<GizletButtonIntent>(onInvoke:(i){
+      if(Dock.shoulder(context,i.button))return true;
         if(busy)return true;
         if(i.button==GizletButton.b){back();return true;}
         if(i.button==GizletButton.x){switchTab(tab=='游戏'?'存档':'游戏');return true;}
@@ -214,6 +265,7 @@ class _GamesPageState extends State<GamesPage>{
         Row(children:[
           IconButton(tooltip:'上一级',onPressed:busy||here.isEmpty?null:back,icon:const Icon(Icons.arrow_upward)),
           Expanded(child:Text(['我的文件',...trail.map((f)=>f.name)].join(' / '),overflow:TextOverflow.ellipsis)),
+          if(tab=='存档')IconButton(tooltip:'目录增量备份',onPressed:busy||here.isEmpty?null:batch,icon:const Icon(Icons.create_new_folder_outlined)),
           if(tab=='存档')FilledButton.icon(onPressed:busy||here.isEmpty?null:backup,icon:const Icon(Icons.cloud_upload_outlined),label:const Text('备份存档')),
         ]),
         Row(children:[

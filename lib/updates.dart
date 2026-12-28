@@ -1,3 +1,5 @@
+import 'transfer.dart';
+import 'saves.dart';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/material.dart';
@@ -41,6 +43,20 @@ class _UpdatesState extends State<Updates>{
   bool dev=false,loading=false;
   String status='';
   String? tag;
+  HttpClient? transfer;
+  @override
+  void dispose(){transfer?.close(force:true);super.dispose();}
+  Future<void> download()async{
+    final home=Platform.environment['USERPROFILE'];
+    if(home==null||home.isEmpty){setState(()=>status='未找到本机用户目录');return;}
+    setState((){loading=true;status='正在下载并校验 SHA-256…';});
+    final http=transfer=HttpClient()..connectionTimeout=const Duration(seconds:12);
+    try{
+      final file=await downloadUpdate(tag!,Directory('$home/Downloads'),http);
+      status='校验通过，请退出客户端并解压至新目录。\n${file.path}';
+    }catch(_){status='下载或校验失败，未安装更新';}
+    finally{http.close(force:true);if(mounted)setState(()=>loading=false);}
+  }
   @override
   void initState(){
     super.initState();
@@ -81,6 +97,7 @@ class _UpdatesState extends State<Updates>{
         const Text('点击检查时仅向 GitHub 查询公开版本。切换频道不会自动安装或降级。'),
         if(status.isNotEmpty)Text(status),
         if(tag!=null)...[
+          if(Platform.isWindows)OutlinedButton(onPressed:loading?null:download,child:const Text('下载并校验 Windows 更新包')),
           SelectableText(url),
           TextButton(onPressed:()async{
             try{
@@ -95,4 +112,40 @@ class _UpdatesState extends State<Updates>{
         FilledButton(onPressed:loading?null:check,child:const Text('检查更新'))
       ]);
   }
+}
+
+String checksumOf(String body){
+  final bits=body.trim().split(RegExp(r'\s+'));
+  if(bits.length!=2||bits.last!=zipName||!RegExp(r'^[a-f0-9]{64}$').hasMatch(bits.first)){
+    throw const FormatException();
+  }
+  return bits.first;
+}
+
+Future<File> downloadUpdate(String tag,Directory destination,HttpClient http)async{
+  if(!RegExp(r'^v\d+\.\d+\.\d+(-dev\.\d+)?$').hasMatch(tag))throw const FormatException();
+  Future<HttpClientResponse> asset(String file)async{
+    var url=Uri.https('github.com','/$project/releases/download/$tag/$file');
+    for(int i=0;i<5;i++){
+      if(url.scheme!='https'||url.userInfo.isNotEmpty||url.port!=443||
+         !{'github.com','release-assets.githubusercontent.com','objects.githubusercontent.com'}.contains(url.host)){
+        throw const FormatException();
+      }
+      final req=await http.getUrl(url);
+      req.followRedirects=false;
+      final res=await req.close().timeout(const Duration(seconds:25));
+      if(res.statusCode==200)return res;
+      if(!res.isRedirect)throw const FormatException();
+      url=url.resolve(res.headers.value('location')!);
+      await res.drain<void>().timeout(const Duration(seconds:15));
+    }
+    throw const FormatException();
+  }
+  final sums=await asset('SHA256SUMS.txt');
+  if(sums.contentLength>1024)throw const FormatException();
+  final hash=checksumOf(await sums.transform(utf8.decoder).join().timeout(const Duration(seconds:15)));
+  final zip=await asset(zipName);
+  final data=zip.timeout(const Duration(seconds:45));
+  return Transfer().save(verified(data,hash,limit:512*1024*1024),destination,
+    'fnOS-Manager-$tag-Windows-x64.zip',zip.contentLength>=0?zip.contentLength:null,(_,_) {});
 }

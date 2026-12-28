@@ -4,6 +4,11 @@ import 'package:fnos_manager/updates.dart';
 import 'package:fnos_manager/profile.dart';
 
 void main(){
+ test('strict checksum manifest',(){
+   final hash='a'*64;
+   expect(checksumOf('$hash  $zipName'),hash);
+   expect(()=>checksumOf('$hash  wrong.zip'),throwsFormatException);
+ });
  test('default stable and persistent opt-in independent of profile',(){
    final dir=Directory.systemTemp.createTempSync();
    addTearDown(()=>dir.deleteSync(recursive:true));

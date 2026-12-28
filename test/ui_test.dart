@@ -86,7 +86,10 @@ void main(){
         await tap('二维码');
         await tap('取消');
         await tap('关闭');
-        await tap('文件');
+        await tap('任务');
+        await tap('关闭');
+        Actions.invoke(t.element(find.text('概览')),const GizletButtonIntent(GizletButton.r1));
+        await t.pumpAndSettle();
         await snapshot('files');
         await tap('示例目录');
         await snapshot('folder');

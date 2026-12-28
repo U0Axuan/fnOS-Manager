@@ -45,3 +45,4 @@ Stable v0.10.0 c298ace run 51217098868 verified published, portable ZIP and chec
 Dev 51273277627 passed Windows and Linux tests, ARM64 package, Store and downloads. Synthetic login only. Hardware verification pending.
 0.12 first stage. Shared queue across files, game resources and dashboard. New tests use loopback server. No live NAS access.
 Stage 2 connection preference compares device public key before submitting credentials. Opt-in Windows reconnect once on monitor loss. Adaptive navigation.
+Added nested incremental save comparison, per-item confirmations, shoulder navigation, verified ZIP download and synthetic tests.

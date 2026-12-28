@@ -298,6 +298,9 @@ class _HomeState extends State<Home>{
  }
  Widget screen()=>Actions(actions:{
    GizletButtonIntent:CallbackAction<GizletButtonIntent>(onInvoke:(intent){
+     if(online&&(intent.button==GizletButton.l1||intent.button==GizletButton.r1)){
+       navigate(intent.button==GizletButton.l1?3:1);return true;
+     }
      if(intent.button==GizletButton.b && (online||second||busy)){leave();return true;}
      if(intent.button==GizletButton.start&&!busy&&!online){submit();return true;}
      return null;

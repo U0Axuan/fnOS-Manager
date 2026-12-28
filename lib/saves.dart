@@ -57,13 +57,13 @@ Future<FilePlan> snapshotSave(File source,Directory temp,String remote,DateTime 
   return FilePlan(Change.upload,remote,name,copy,stat.size,(await copy.stat()).modified.millisecondsSinceEpoch);
 }
 
-Stream<List<int>> verified(Stream<List<int>> source,String expected)async*{
+Stream<List<int>> verified(Stream<List<int>> source,String expected,{int limit=maxSave})async*{
   final digest=Accumulator();
   final sink=sha256.startChunkedConversion(digest);
   int length=0;
   await for(final part in source){
     length+=part.length;
-    if(length>maxSave)throw const FileProblem('存档超过 128 MiB');
+    if(length>limit)throw const FileProblem('存档超过 128 MiB');
     sink.add(part);
     yield part;
   }
@@ -77,4 +77,31 @@ class Accumulator implements Sink<Digest>{
   void add(Digest data){value=data.toString();}
   @override
   void close(){}
+}
+
+bool sameLatest(Iterable<NasItem> items,String backup,int size){
+  final next=parseBackup(backup)!;
+  Version? newest;
+  int? bytes;
+  for(final item in items){
+    final v=parseBackup(item.name);
+    if(!item.folder&&v!=null&&v.original==next.original&&(newest==null||newest.time.isBefore(v.time))){
+      newest=v;bytes=item.size;
+    }
+  }
+  return bytes==size&&newest?.digest==next.digest;
+}
+
+Future<List<File>> scanSaves(Directory root)async{
+  final files=<File>[];
+  int visited=0;
+  await for(final entry in root.list(recursive:true,followLinks:false)){
+    if(++visited>10000)throw const FileProblem('目录太大，请选择游戏子目录');
+    if(entry is! File)continue;
+    final name=entry.uri.pathSegments.last;
+    if(!saveName(name)||parseBackup(name)!=null)continue;
+    files.add(entry);
+    if(files.length>100)throw const FileProblem('一次最多检查 100 个存档，请选择子目录');
+  }
+  return files;
 }

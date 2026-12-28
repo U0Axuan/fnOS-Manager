@@ -1,3 +1,4 @@
+import 'dock.dart';
 import 'jobs.dart';
 import 'local_picker.dart';
 import 'file_ops.dart';
@@ -255,6 +256,7 @@ class _FilesPageState extends State<FilesPage>{
     final filtered=items.where((x)=>x.name.toLowerCase().contains(query)).toList();
     return Actions(actions:{
     GizletButtonIntent:CallbackAction<GizletButtonIntent>(onInvoke:(i){
+      if(Dock.shoulder(context,i.button))return true;
       if(i.button!=GizletButton.b)return null;
       if(locked)return true; if(trail.isEmpty){Navigator.maybePop(context);return true;}else{up();}
       return true;

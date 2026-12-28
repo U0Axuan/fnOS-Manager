@@ -9,6 +9,13 @@ class Dock extends StatelessWidget{
   final int current;
   final ValueChanged<int> select;
   final Downloads jobs;
+  static bool shoulder(BuildContext context,GizletButton button){
+    if(button!=GizletButton.l1&&button!=GizletButton.r1)return false;
+    final bar=context.findAncestorWidgetOfExactType<Dock>();
+    if(bar==null)return false;
+    bar.select((bar.current+(button==GizletButton.l1?3:1))%4);
+    return true;
+  }
   static const labels=['首页','文件','游戏资源','应用','任务','设置'];
   static const icons=[Icons.dashboard_outlined,Icons.folder_outlined,Icons.sports_esports_outlined,
     Icons.apps_rounded,Icons.downloading,Icons.settings_outlined];

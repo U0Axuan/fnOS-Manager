@@ -1,3 +1,4 @@
+import 'dock.dart';
 import 'maintenance.dart';
 import 'ui.dart';
 import 'keypad.dart';
@@ -167,6 +168,7 @@ class _AppsPageState extends State<AppsPage>{
     }).toList();
     return Actions(actions:{
       GizletButtonIntent:CallbackAction<GizletButtonIntent>(onInvoke:(i){
+      if(Dock.shoulder(context,i.button))return true;
         if(i.button!=GizletButton.b)return null;
         if(!busy)Navigator.pop(context);
         return true;
