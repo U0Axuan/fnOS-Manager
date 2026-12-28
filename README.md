@@ -4,7 +4,7 @@ Independent client for fnOS owners on Windows and Gizlet ARM64. Version 0.11.0 c
 Flutter 3.47.0, flutter_gizlet 0.4.1. On Windows install Visual Studio Desktop C++ tools and Flutter. Run flutter create --platforms=windows --no-pub . then flutter pub get and flutter run -d windows. Use scripts/dev.sh test, run, build or package from Bash. Keyboard Tab/Enter, mouse and handheld D-pad/A/B are target inputs. See the beta notes below.
 
 Copyright 2026 U0Axuan. GPL-3.0-only. See LICENSE. Unofficial client. Protocol references include https://github.com/Timandes/pyfnos and user-run compatibility tests.
-Windows can remember a password after successful login using current-user DPAPI. Enable only on a private Windows account. Anyone using that account can access its saved password. Clearing the local profile does not revoke NAS sessions. Gizlet remembers only address and username when its home directory is writable.
+Windows can remember a password after successful login using current-user DPAPI. Enable only on a private Windows account. Anyone using that account can access its saved password. Clearing the local profile does not revoke NAS sessions. Gizlet stores the address, username and optional device identifier in a private profile when supported. No password is stored there.
 
 ## 使用说明
 
@@ -79,3 +79,11 @@ Gizlet 通过启动器选择更新频道。Windows 便携版需自行下载目�
 - 先退出游戏。在 NAS 个人目录下选择「存档 → 备份存档」，从本机选择单个非空存档（最大 128 MiB），核对文件和目标后确认上传。支持 SAV、SRM、STATE、DSV、MCR、DAT 等，暂不支持整个存档目录。每次生成独立快照，使用普通文件上传，请选择私有目录。
 - 选择带日期的备份并点「恢复」，选择本机目录。SHA-256 校验通过才会保存，已有同名文件时另存为编号副本。如果模拟器要求固定文件名，请先保管当前文件，再将恢复副本改为模拟器所需的文件名。未带版本信息的存档仅提供普通下载。
 - 请保留 fnsv1 开头的完整备份名。文件名中的摘要用于检测内容损坏，不能验证来源。只恢复自己信任的存档。离线体验不读写真实游戏文件。
+
+## 0.11.0 信任当前设备
+
+1. 登录后在两步验证页输入六位验证码，勾选「信任当前设备」再点「验证」。仅在私人设备上使用。此选项会一并记住地址和用户名，记住密码需单独勾选。
+2. 下次保持「记住设备和用户名」开启，使用相同 HTTPS 地址、端口和账号登录。飞牛认可该设备时可免输验证码。有效期由服务端决定。如果再次收到验证请求，请正常验证，需要继续信任时重新勾选。
+3. 断开连接后可在登录页选择「清除本机信任标识」，或选择「清除本机登录信息」清除整个登录记录。清除本地记录不会撤销服务器上的设备授权。设备丢失时请在飞牛端处理设备授权和活动会话。
+
+客户端只保留最近一次成功登录的配置。Windows 使用当前用户的 DPAPI 保护配置，Linux 仅在配置文件可限制为当前用户读写时保存标识。请勿分享或复制配置目录。不会保存验证码、验证器密钥或登录会话令牌。兼容性参考 [pyfnos 两步验证接口说明](https://github.com/Timandes/pyfnos/blob/c6f7a27b8767d46ce4d0653d8d0b2d2104105b5e/specs/twofa-login-spec.md)。已通过模拟认证测试，尚待 fnOS 1.2.1202 实机验证。

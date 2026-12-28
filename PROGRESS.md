@@ -42,3 +42,4 @@ Dev 51026204030 built. Reviewed synthetic 640x480 screenshots. Fixed filter glyp
 Dev 51215483349 passed both platforms and Store. 57 Windows tests including synthetic snapshot roundtrip, non-overwrite and corruption rejection. Dark 640x480 game list verified.
 Stable v0.10.0 c298ace run 51217098868 verified published, portable ZIP and checksum list. Windows 57 passed and Linux 56 passed with 1 skip. Hardware still open.
 0.11.0 uses native isTrustedDevice and a per-profile did only after successful login. Never stores OTP or session. No live credentials used.
+Dev 51273277627 passed Windows and Linux tests, ARM64 package, Store and downloads. Synthetic login only. Hardware verification pending.
